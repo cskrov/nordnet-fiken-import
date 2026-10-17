@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { CsvFile } from '@/lib/csv';
+import { type ParsedCsvFile, parseCsv } from '@/lib/csv';
 import { validateNordnetFile, validateNordnetFiles } from '@/lib/nordnet/validate-nordnet-files';
 
 const HEADERS =
@@ -13,9 +13,9 @@ const NON_BREAKING_SPACE = String.fromCodePoint(0xa0);
 const makeRow = (id: string, date: string, amount: string, saldo: string) =>
   `${id}\t${date}\t${date}\t${date}\tKonto A\tINNSKUDD\t\t\t\t\t\t\t\t${amount}\t\t\t\t\t\t\t${saldo}\t\t`;
 
-const makeCsvFile = (fileName: string, rows: string[], headers = HEADERS): CsvFile => ({
+const makeCsvFile = (fileName: string, rows: string[], headers = HEADERS): ParsedCsvFile => ({
   fileName,
-  data: { headers: headers.split('\t'), rows: rows.map((row) => row.split('\t')) },
+  data: parseCsv([headers, ...rows].join('\n')),
 });
 
 describe('validateNordnetFile', () => {
@@ -71,6 +71,18 @@ describe('validateNordnetFile', () => {
     ]);
 
     expect(validateNordnetFile(csvFile)).toBe('Ugyldig verdi på linje 3.');
+  });
+
+  it('should count blank lines when reporting the line number', () => {
+    const text = [HEADERS, '', makeRow('2', '2024-03-16', '-500', '4 500'), makeRow('1', '2024-03-15', '', '5 000')];
+
+    expect(validateNordnetFile({ fileName: 'nordnet.csv', data: parseCsv(text.join('\r\n')) })).toBe(
+      'Ugyldig verdi på linje 4.',
+    );
+  });
+
+  it('should reject an empty file', () => {
+    expect(validateNordnetFile({ fileName: 'tom.csv', data: parseCsv('') })).toBe('Filen er tom.');
   });
 });
 

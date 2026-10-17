@@ -19,6 +19,8 @@ export enum Fixture {
   UGYLDIG_BELØP = 'ugyldig-belop.csv',
   /** Not a Nordnet export. */
   IKKE_NORDNET = 'ikke-nordnet.csv',
+  /** Zero bytes. */
+  TOM = 'tom.csv',
 }
 
 const fixturePath = (fixture: Fixture): string => join(FIXTURES_DIR, fixture);

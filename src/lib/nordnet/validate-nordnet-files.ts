@@ -1,5 +1,5 @@
 import { isValid } from 'date-fns';
-import type { CsvFile, CsvRow } from '@/lib/csv';
+import type { CsvFile, CsvRow, ParsedCsvFile } from '@/lib/csv';
 import { toNordnetLines } from '@/lib/nordnet/csv-to-nordnet-lines';
 
 export interface RejectedFile {
@@ -16,7 +16,7 @@ interface ValidatedFiles {
  * Splits files into those that can be converted to Nordnet lines and those that cannot,
  * so that a bad file never enters state and breaks the conversion of every other file.
  */
-export const validateNordnetFiles = (csvFiles: CsvFile[]): ValidatedFiles => {
+export const validateNordnetFiles = (csvFiles: ParsedCsvFile[]): ValidatedFiles => {
   const validFiles: CsvFile[] = [];
   const rejectedFiles: RejectedFile[] = [];
 
@@ -36,8 +36,12 @@ export const validateNordnetFiles = (csvFiles: CsvFile[]): ValidatedFiles => {
 /**
  * @returns A Norwegian description of why the file cannot be converted, or `null` if it can.
  */
-export const validateNordnetFile = ({ fileName, data }: CsvFile): string | null => {
-  const { headers, rows } = data;
+export const validateNordnetFile = ({ fileName, data }: ParsedCsvFile): string | null => {
+  const { headers, rows, lineNumbers } = data;
+
+  if (headers.length === 0) {
+    return 'Filen er tom.';
+  }
 
   try {
     toNordnetLines([{ fileName, data: { headers, rows: [] } }]);
@@ -45,16 +49,9 @@ export const validateNordnetFile = ({ fileName, data }: CsvFile): string | null 
     return error instanceof Error ? `${NOT_NORDNET_EXPORT} ${error.message}` : NOT_NORDNET_EXPORT;
   }
 
-  const invalidRowIndex = rows.findIndex((row) => !isValidRow(fileName, headers, row));
+  const invalidLineNumber = lineNumbers.find((_, index) => !isValidRow(fileName, headers, rows[index] ?? []));
 
-  if (invalidRowIndex === -1) {
-    return null;
-  }
-
-  // One for the header line and one for one-based line numbers.
-  const lineNumber = invalidRowIndex + 2;
-
-  return `Ugyldig verdi på linje ${lineNumber.toString(10)}.`;
+  return invalidLineNumber === undefined ? null : `Ugyldig verdi på linje ${invalidLineNumber.toString(10)}.`;
 };
 
 const NOT_NORDNET_EXPORT = 'Filen ser ikke ut til å være en transaksjonseksport fra Nordnet.';

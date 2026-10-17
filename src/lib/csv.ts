@@ -7,32 +7,48 @@ export interface Csv {
   rows: CsvData;
 }
 
+export interface ParsedCsv extends Csv {
+  /** The one-based line number in the file of each row. */
+  lineNumbers: number[];
+}
+
 export interface CsvFile {
   fileName: string;
   data: Csv;
 }
 
+export interface ParsedCsvFile extends CsvFile {
+  data: ParsedCsv;
+}
+
 const decoder = new TextDecoder('utf-16');
 
-export const parseCsvFiles = async (files: FileList): Promise<CsvFile[]> => {
-  const result: CsvFile[] = new Array(files.length);
-
-  let i = 0;
+export const parseCsvFiles = async (files: Iterable<File>): Promise<ParsedCsvFile[]> => {
+  const result: ParsedCsvFile[] = [];
 
   for (const file of files) {
-    const csv = decoder.decode(await file.arrayBuffer());
-    const [headers, ...rows] = csv
-      .split('\n')
-      .filter((row) => row.length !== 0)
-      .map((row) => row.split('\t'));
-
-    if (headers === undefined) {
-      continue;
-    }
-
-    result[i] = { fileName: file.name, data: { headers, rows } };
-    i++;
+    result.push({ fileName: file.name, data: parseCsv(decoder.decode(await file.arrayBuffer())) });
   }
 
   return result;
 };
+
+/**
+ * Parses tab-separated text into headers and rows. Handles both LF and CRLF line endings, and skips blank lines.
+ *
+ * @returns The parsed CSV. It has no headers if the text contains no lines.
+ */
+export const parseCsv = (text: string): ParsedCsv => {
+  const [headerLine, ...lines] = text
+    .split('\n')
+    .map((line, index) => ({ content: stripCarriageReturn(line), lineNumber: index + 1 }))
+    .filter(({ content }) => content.length !== 0);
+
+  return {
+    headers: headerLine === undefined ? [] : headerLine.content.split('\t'),
+    rows: lines.map(({ content }) => content.split('\t')),
+    lineNumbers: lines.map(({ lineNumber }) => lineNumber),
+  };
+};
+
+const stripCarriageReturn = (line: string): string => (line.endsWith('\r') ? line.slice(0, -1) : line);

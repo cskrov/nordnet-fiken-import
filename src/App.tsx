@@ -11,7 +11,7 @@ import { ModalVariant } from '@/components/Modal/types';
 import { NordnetSection } from '@/components/Nordnet/NordnetSection';
 import { Row } from '@/components/Row';
 import { UploadButton } from '@/components/UploadButton';
-import type { CsvFile } from '@/lib/csv';
+import type { CsvFile, ParsedCsvFile } from '@/lib/csv';
 import { type RejectedFile, validateNordnetFiles } from '@/lib/nordnet/validate-nordnet-files';
 import DeleteAllIcon from '~icons/mdi/delete-sweep';
 
@@ -22,7 +22,7 @@ export const App: VoidComponent = () => {
   const removeFile = (fileName: string) =>
     setCsvFileList((files) => files.filter((file) => file.fileName !== fileName));
 
-  const addFiles = (files: CsvFile[]) => {
+  const addFiles = (files: ParsedCsvFile[]) => {
     const { validFiles, rejectedFiles } = validateNordnetFiles(files);
 
     setRejectedFileList(rejectedFiles);

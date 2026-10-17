@@ -1,8 +1,8 @@
 import { createSignal, type FlowComponent } from 'solid-js';
-import { type CsvFile, parseCsvFiles } from '@/lib/csv';
+import { type ParsedCsvFile, parseCsvFiles } from '@/lib/csv';
 
 interface Props {
-  onFiles: (files: CsvFile[]) => void;
+  onFiles: (files: ParsedCsvFile[]) => void;
 }
 
 export const DropZone: FlowComponent<Props> = (props) => {

@@ -1,10 +1,10 @@
 import { onSettled, type VoidComponent } from 'solid-js';
 import { Button, ButtonVariant } from '@/components/Button';
-import { type CsvFile, parseCsvFiles } from '@/lib/csv';
+import { type ParsedCsvFile, parseCsvFiles } from '@/lib/csv';
 import UploadMultipleIcon from '~icons/mdi/upload-multiple';
 
 interface Props {
-  onFiles: (files: CsvFile[]) => void;
+  onFiles: (files: ParsedCsvFile[]) => void;
 }
 
 export const UploadButton: VoidComponent<Props> = (props) => {

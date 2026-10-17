@@ -116,3 +116,30 @@ test('rejects a file with a transaction without an id', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Lukk' }).click();
   await expect(page.getByText(EMPTY_TEXT)).toBeVisible();
 });
+
+test('counts blank lines when reporting the line of an invalid value', async ({ page }) => {
+  await page.goto('/');
+
+  // A blank line after the headers moves the invalid amount from line 3 to line 4.
+  await uploadEditedFile(page, Fixture.UGYLDIG_BELØP, (text) => text.replace('\r\n', '\r\n\r\n'));
+
+  await expect(page.getByRole('dialog').getByRole('listitem')).toHaveText('ugyldig-belop.csvUgyldig verdi på linje 4.');
+});
+
+test('rejects empty files, and adds the valid files from the same upload', async ({ page }) => {
+  await page.goto('/');
+
+  const dialog = page.getByRole('dialog');
+
+  await uploadFiles(page, Fixture.TOM);
+  await expect(dialog.getByRole('listitem')).toHaveText('tom.csvFilen er tom.');
+  await dialog.getByRole('button', { name: 'Lukk' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText(EMPTY_TEXT)).toBeVisible();
+
+  await uploadFiles(page, Fixture.TOM, Fixture.SPAREKONTO);
+  await expect(dialog.getByRole('listitem')).toHaveText('tom.csvFilen er tom.');
+  await dialog.getByRole('button', { name: 'Lukk' }).click();
+  await expect(page.getByRole('button', { name: 'sparekonto.csv (4 linjer)' })).toBeVisible();
+  await expect(page.locator('section.rounded-xl')).toHaveCount(1);
+});
