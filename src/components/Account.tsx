@@ -1,5 +1,5 @@
 import type { JSX } from '@solidjs/web';
-import type { Accessor, VoidComponent } from 'solid-js';
+import { type Accessor, createSignal, type VoidComponent } from 'solid-js';
 import { removeLocalStorageAccountNumber, setLocalStorageAccountNumber } from '@/lib/fiken/account-number';
 import type { FikenLineInnskudd, FikenLineUttak } from '@/lib/fiken/types';
 
@@ -10,10 +10,20 @@ interface AccountProps {
 }
 
 export const Account: VoidComponent<AccountProps> = (props) => {
-  const onInput: JSX.ChangeEventHandler<HTMLInputElement, Event> = ({ target }) => {
-    const localAccount = target.value;
+  // The untrimmed text while typing, so that trimming does not change the input under the cursor.
+  const [draft, setDraft] = createSignal<string | null>(() => {
+    // The input is reused when the lines change, so do not show the draft for another line.
+    props.line();
 
-    if (localAccount === props.account()) {
+    return null;
+  });
+
+  const onInput: JSX.ChangeEventHandler<HTMLInputElement, Event> = ({ target }) => {
+    setDraft(target.value);
+
+    const localAccount = target.value.trim();
+
+    if (localAccount === (props.account() ?? '')) {
       return;
     }
 
@@ -22,11 +32,20 @@ export const Account: VoidComponent<AccountProps> = (props) => {
     if (localAccount.length === 0) {
       removeLocalStorageAccountNumber(props.line().referanse);
     } else {
-      setLocalStorageAccountNumber(props.line().referanse, localAccount.trim());
+      setLocalStorageAccountNumber(props.line().referanse, localAccount);
     }
   };
 
-  return <input class={BASE_CLASSES} type="text" required value={props.account() ?? ''} onInput={onInput} />;
+  return (
+    <input
+      class={BASE_CLASSES}
+      type="text"
+      required
+      value={draft() ?? props.account() ?? ''}
+      onInput={onInput}
+      onBlur={() => setDraft(null)}
+    />
+  );
 };
 
 const BASE_CLASSES = `

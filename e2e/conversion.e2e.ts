@@ -289,3 +289,25 @@ test('shows an error if the conversion fails, and recovers when the files change
   await expect(error).toBeHidden();
   await expect(page.getByText('Dra og slipp CSV-filer fra Nordnet hvor som helst.')).toBeVisible();
 });
+
+test('keeps spaces in an account number while typing, and trims it afterwards', async ({ page }) => {
+  await page.goto('/');
+  await uploadFiles(page, Fixture.SPAREKONTO);
+
+  const deposit = getFikenFile(getAccount(page, SPK), `nordnet-sparekonto-${SPK}-2025-03.fiken.csv`)
+    .locator('tbody tr')
+    .first();
+  const input = deposit.locator('input');
+
+  await input.pressSequentially('1234 5');
+  await input.press('Backspace');
+  await expect(input).toHaveValue('1234 ');
+  await expect(deposit).toContainText('Innskudd fra konto 1234');
+
+  await input.pressSequentially('6 ');
+  await expect(input).toHaveValue('1234 6 ');
+  await expect(deposit).toContainText('Innskudd fra konto 1234 6');
+
+  await input.blur();
+  await expect(input).toHaveValue('1234 6');
+});
