@@ -41,9 +41,8 @@ export const toFikenCsv = (fikenLines: FikenLine[]): Csv => {
     );
   }
 
-  const missingAccountNumberCount = fikenLines.filter(
-    (line) => lineRequiresAccountNumber(line) && isNullOrEmpty(line.fraKonto()),
-  ).length;
+  const userAccountNumbers = fikenLines.filter(lineRequiresAccountNumber).map(getUserAccountNumber);
+  const missingAccountNumberCount = userAccountNumbers.filter(isNullOrEmpty).length;
 
   if (missingAccountNumberCount === 1) {
     throw new Error('Én linje mangler kontonummer.');
@@ -80,5 +79,12 @@ export const serializeFikenCsv = (csv: Csv): string =>
 
 const lineRequiresAccountNumber = (line: FikenLine): boolean =>
   line.type === NordnetType.INNSKUDD || line.type === NordnetType.UTTAK;
+
+/**
+ * The account the user supplies: where a deposit comes from, or where a withdrawal goes.
+ * The other side is the Nordnet portfolio.
+ */
+const getUserAccountNumber = (line: FikenLine): string | null =>
+  line.type === NordnetType.UTTAK ? line.tilKonto() : line.fraKonto();
 
 const isNullOrEmpty = (s: string | null): boolean => s === null || s.length === 0;
