@@ -1,3 +1,4 @@
+import type { FikenFileData } from '@/lib/fiken/fiken-files';
 import type { FikenLine } from '@/lib/fiken/types';
 
 /**
@@ -17,3 +18,26 @@ export const maxByDate = (lines: FikenLine[]): FikenLine | undefined =>
     (max, line) => (max === undefined || line.bokførtDato.getTime() >= max.bokførtDato.getTime() ? line : max),
     undefined,
   );
+
+interface OrderedFikenFiles {
+  readonly previous: FikenFileData[];
+  readonly next: FikenFileData[];
+  /** Generated previous months, converted months, then generated next months. */
+  readonly all: FikenFileData[];
+}
+
+export const orderFikenFiles = (generated: FikenFileData[], converted: FikenFileData[]): OrderedFikenFiles => {
+  const first = converted.at(0);
+
+  if (first === undefined) {
+    return { previous: [], next: [], all: converted };
+  }
+
+  const previous = generated.filter((f) => isBeforeMonthOf(f, first));
+  const next = generated.filter((f) => !isBeforeMonthOf(f, first));
+
+  return { previous, next, all: [...previous, ...converted, ...next] };
+};
+
+const isBeforeMonthOf = (file: FikenFileData, reference: FikenFileData): boolean =>
+  file.year < reference.year || (file.year === reference.year && file.month < reference.month);

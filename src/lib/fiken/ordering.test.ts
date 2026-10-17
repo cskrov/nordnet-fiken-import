@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { createSignal } from 'solid-js';
-import { maxByDate, minByDate } from '@/lib/fiken/ordering';
+import { fikenLinesToFikenFiles } from '@/lib/fiken/fiken-files';
+import { maxByDate, minByDate, orderFikenFiles } from '@/lib/fiken/ordering';
 import type { FikenLine } from '@/lib/fiken/types';
 import { NordnetType } from '@/lib/nordnet/types';
 
@@ -79,5 +80,52 @@ describe('minByDate', () => {
     ];
 
     expect(minByDate(lines)?.referanse).toBe('1');
+  });
+});
+
+describe('orderFikenFiles', () => {
+  const converted = fikenLinesToFikenFiles([
+    makeFikenLine(new Date(2025, 0, 15), { referanse: '1' }),
+    makeFikenLine(new Date(2025, 1, 15), { referanse: '2' }),
+    makeFikenLine(new Date(2025, 2, 31), { referanse: '3' }),
+  ]);
+
+  it('should put generated previous months first and generated next months last', () => {
+    // Previous months are prepended and next months appended to the generated lines.
+    const generated = fikenLinesToFikenFiles([
+      makeFikenLine(new Date(2024, 11, 31), { generated: true }),
+      makeFikenLine(new Date(2025, 3, 30), { generated: true }),
+      makeFikenLine(new Date(2025, 4, 31), { generated: true }),
+    ]);
+
+    const { previous, next, all } = orderFikenFiles(generated, converted);
+
+    expect(previous.map((f) => f.fileName)).toEqual(['nordnet-a-2024-12.fiken.csv']);
+    expect(next.map((f) => f.fileName)).toEqual(['nordnet-a-2025-04.fiken.csv', 'nordnet-a-2025-05.fiken.csv']);
+    expect(all.map((f) => f.fileName)).toEqual([
+      'nordnet-a-2024-12.fiken.csv',
+      'nordnet-a-2025-01.fiken.csv',
+      'nordnet-a-2025-02.fiken.csv',
+      'nordnet-a-2025-03.fiken.csv',
+      'nordnet-a-2025-04.fiken.csv',
+      'nordnet-a-2025-05.fiken.csv',
+    ]);
+  });
+
+  it('should keep the rows of all files in date order', () => {
+    const generated = fikenLinesToFikenFiles([makeFikenLine(new Date(2025, 3, 30), { generated: true })]);
+
+    const rows = orderFikenFiles(generated, converted).all.flatMap((f) => f.rows);
+    const dates = rows.map((r) => r.bokførtDato.getTime());
+
+    expect(dates).toEqual(dates.toSorted((a, b) => a - b));
+  });
+
+  it('should return only converted files when nothing is generated', () => {
+    const { previous, next, all } = orderFikenFiles([], converted);
+
+    expect(previous).toEqual([]);
+    expect(next).toEqual([]);
+    expect(all).toEqual(converted);
   });
 });

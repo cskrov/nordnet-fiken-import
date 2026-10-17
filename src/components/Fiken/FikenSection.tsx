@@ -5,7 +5,7 @@ import { Button, ButtonVariant } from '@/components/Button';
 import { FikenDownloadButtons } from '@/components/Fiken/FikenDownloadButtons';
 import { FikenFile } from '@/components/Fiken/FikenFile';
 import { fikenLinesToFikenFiles, nordnetLinesToFikenLines } from '@/lib/fiken/fiken-files';
-import { maxByDate, minByDate } from '@/lib/fiken/ordering';
+import { maxByDate, minByDate, orderFikenFiles } from '@/lib/fiken/ordering';
 import type { FikenLine } from '@/lib/fiken/types';
 import { fixNordnetLines } from '@/lib/nordnet/csv-to-nordnet-lines';
 import type { NordnetLine } from '@/lib/nordnet/types';
@@ -148,25 +148,9 @@ const WithFirstLine: VoidComponent<FikenSectionWithFirstLineProps> = (props) => 
   const generatedFikenFiles = createMemo(() => fikenLinesToFikenFiles(props.generatedFikenLines(), props.accountAlias));
   const convertedFikenFiles = createMemo(() => fikenLinesToFikenFiles(props.convertedFikenLines(), props.accountAlias));
 
-  const firstConvertedFile = () => convertedFikenFiles().at(0);
-
-  const generatedPreviousFikenFiles = createMemo(() => {
-    const first = firstConvertedFile();
-    if (first === undefined) {
-      return [];
-    }
-    return generatedFikenFiles().filter((f) => f.year < first.year || (f.year === first.year && f.month < first.month));
-  });
-
-  const generatedNextFikenFiles = createMemo(() => {
-    const first = firstConvertedFile();
-    if (first === undefined) {
-      return [];
-    }
-    return generatedFikenFiles().filter(
-      (f) => f.year > first.year || (f.year === first.year && f.month >= first.month),
-    );
-  });
+  const orderedFikenFiles = createMemo(() => orderFikenFiles(generatedFikenFiles(), convertedFikenFiles()));
+  const generatedPreviousFikenFiles = () => orderedFikenFiles().previous;
+  const generatedNextFikenFiles = () => orderedFikenFiles().next;
 
   return (
     <Show when={convertedFikenFiles().length !== 0}>
@@ -212,10 +196,7 @@ const WithFirstLine: VoidComponent<FikenSectionWithFirstLineProps> = (props) => 
         </Show>
       </Show>
 
-      <FikenDownloadButtons
-        fikenFiles={() => [...generatedFikenFiles(), ...convertedFikenFiles()]}
-        accountAlias={props.accountAlias}
-      />
+      <FikenDownloadButtons fikenFiles={() => orderedFikenFiles().all} accountAlias={props.accountAlias} />
     </Show>
   );
 };

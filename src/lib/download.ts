@@ -1,3 +1,4 @@
+import { isSameMonth } from 'date-fns';
 import { serializeFikenCsv, toFikenCsv } from '@/lib/fiken/fiken-csv';
 import { sanitizeAccountName, sanitizeAlias } from '@/lib/fiken/fiken-files';
 import type { FikenLine } from '@/lib/fiken/types';
@@ -27,7 +28,7 @@ export const downloadFikenMapSingleCsv = (fikenLines: FikenLine[], accountAlias?
   downloadFikenLinesCsv(fikenLines, fileName);
 };
 
-const getCombinedFileName = (fikenLines: FikenLine[], accountAlias?: string | null): string | null => {
+export const getCombinedFileName = (fikenLines: FikenLine[], accountAlias?: string | null): string | null => {
   const [firstLine] = fikenLines;
   const lastLine = fikenLines.at(-1);
 
@@ -45,7 +46,7 @@ const getCombinedFileName = (fikenLines: FikenLine[], accountAlias?: string | nu
 };
 
 const getDateRangeKey = (firstLine: FikenLine, lastLine: FikenLine): string => {
-  if (firstLine === lastLine) {
+  if (isSameMonth(firstLine.bokførtDato, lastLine.bokførtDato)) {
     return `${firstLine.bokførtDato.getFullYear().toString(10)}-${pad(firstLine.bokførtDato.getMonth() + 1)}`;
   }
 
