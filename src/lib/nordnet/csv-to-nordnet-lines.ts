@@ -38,12 +38,10 @@ export const toNordnetLines = (csvFiles: CsvFile[]): NordnetLine[] => {
 
     const headerIndexes = NORDNET_HEADERS.map((h) => headers.indexOf(h));
 
-    const missingHeaderIndexes = headerIndexes.filter((i) => i === -1);
+    const missingHeaders = NORDNET_HEADERS.filter((_, index) => headerIndexes[index] === -1);
 
-    if (missingHeaderIndexes.length !== 0) {
-      throw new Error(
-        `Mangler kolonner i eksport fra Nordnet: ${missingHeaderIndexes.map((i) => NORDNET_HEADERS[i]).join(', ')}`,
-      );
+    if (missingHeaders.length !== 0) {
+      throw new Error(`Mangler kolonner i eksport fra Nordnet: ${missingHeaders.join(', ')}`);
     }
 
     const [

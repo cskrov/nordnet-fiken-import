@@ -141,6 +141,16 @@ describe('toNordnetLines', () => {
     expect(line?.unknownType).toBe(false);
     expect(line?.beløp).toBe(parseMoney('150,25'));
   });
+
+  it('should name the missing columns in the error', () => {
+    const headers = makeHeaders()
+      .split('\t')
+      .filter((h) => h !== 'ISIN' && h !== 'Saldo');
+
+    const csvFiles = [{ fileName: 'test.csv', data: { headers, rows: [] } }];
+
+    expect(() => toNordnetLines(csvFiles)).toThrow('Mangler kolonner i eksport fra Nordnet: ISIN, Saldo');
+  });
 });
 
 describe('fixNordnetLines per account', () => {
