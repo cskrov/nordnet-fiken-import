@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { test as base, type Download, expect, type Locator, type Page } from '@playwright/test';
+import { test as base, type Download, expect, type FileChooser, type Locator, type Page } from '@playwright/test';
 
 export { expect };
 
@@ -15,6 +15,10 @@ export enum Fixture {
   SPAREKONTO = 'sparekonto.csv',
   /** Account 47586930, with an unknown transaction type and missing February transactions. */
   UKJENT_TYPE_OG_HULL = 'ukjent-type-og-hull.csv',
+  /** A Nordnet export where the amount on line 3 is missing. */
+  UGYLDIG_BELØP = 'ugyldig-belop.csv',
+  /** Not a Nordnet export. */
+  IKKE_NORDNET = 'ikke-nordnet.csv',
 }
 
 const fixturePath = (fixture: Fixture): string => join(FIXTURES_DIR, fixture);
@@ -91,10 +95,26 @@ export const expectConsoleError = (message: string): void => {
 
 /** Uploads files through the "Last opp" button and the native file chooser. */
 export const uploadFiles = async (page: Page, ...fixtures: Fixture[]): Promise<void> => {
+  const fileChooser = await openFileChooser(page);
+  await fileChooser.setFiles(fixtures.map(fixturePath));
+};
+
+/** Uploads a changed copy of a fixture with the same file name, like a corrected or damaged export. */
+export const uploadEditedFile = async (page: Page, fixture: Fixture, edit: (text: string) => string): Promise<void> => {
+  const text = await readFile(fixturePath(fixture), 'utf16le');
+  const fileChooser = await openFileChooser(page);
+  await fileChooser.setFiles({
+    name: fixture,
+    mimeType: 'text/csv',
+    buffer: Buffer.from(edit(text), 'utf16le'),
+  });
+};
+
+const openFileChooser = async (page: Page): Promise<FileChooser> => {
   const fileChooserPromise = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Last opp' }).click();
-  const fileChooser = await fileChooserPromise;
-  await fileChooser.setFiles(fixtures.map(fixturePath));
+
+  return fileChooserPromise;
 };
 
 /** Drops files anywhere on the page, like dragging them from the file manager. */

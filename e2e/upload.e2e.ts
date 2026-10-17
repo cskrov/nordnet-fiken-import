@@ -1,4 +1,4 @@
-import { dropFiles, expect, Fixture, getAccount, test, uploadFiles } from './setup';
+import { dropFiles, expect, Fixture, getAccount, test, uploadEditedFile, uploadFiles } from './setup';
 
 const EMPTY_TEXT = 'Dra og slipp CSV-filer fra Nordnet hvor som helst.';
 
@@ -71,4 +71,48 @@ test('removes one file, and then all files', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Fiken', exact: true })).toBeHidden();
   await expect(page.getByText(EMPTY_TEXT)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Slett alle' })).toBeHidden();
+});
+
+test('rejects invalid files, and adds the valid files from the same upload', async ({ page }) => {
+  await page.goto('/');
+
+  await uploadFiles(page, Fixture.UGYLDIG_BELØP, Fixture.SPAREKONTO, Fixture.IKKE_NORDNET);
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Disse filene ble ikke lagt til:');
+  const rejectedFiles = dialog.getByRole('listitem');
+  await expect(rejectedFiles).toHaveCount(2);
+  await expect(rejectedFiles.first()).toHaveText('ugyldig-belop.csvUgyldig verdi på linje 3.');
+  await expect(rejectedFiles.last()).toContainText('ikke-nordnet.csv');
+  await expect(rejectedFiles.last()).toContainText(
+    'Filen ser ikke ut til å være en transaksjonseksport fra Nordnet. Mangler kolonner i eksport fra Nordnet: Id,',
+  );
+  await dialog.getByRole('button', { name: 'Lukk' }).click();
+  await expect(dialog).toBeHidden();
+
+  await expect(page.getByRole('button', { name: 'sparekonto.csv (4 linjer)' })).toBeVisible();
+  await expect(getAccount(page, '29384756')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ugyldig-belop.csv' })).toBeHidden();
+
+  // The same file can be uploaded again.
+  await uploadFiles(page, Fixture.UGYLDIG_BELØP);
+  await expect(dialog).toContainText('Denne filen ble ikke lagt til:');
+  await dialog.getByRole('button', { name: 'Lukk' }).click();
+  await expect(dialog).toBeHidden();
+
+  await uploadFiles(page, Fixture.UGYLDIG_BELØP);
+  await expect(dialog).toContainText('Denne filen ble ikke lagt til:');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('rejects a file with a transaction without an id', async ({ page }) => {
+  await page.goto('/');
+
+  await uploadEditedFile(page, Fixture.SPAREKONTO, (text) => text.replace('2000000002', ''));
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('listitem')).toHaveText('sparekonto.csvUgyldig verdi på linje 4.');
+  await dialog.getByRole('button', { name: 'Lukk' }).click();
+  await expect(page.getByText(EMPTY_TEXT)).toBeVisible();
 });

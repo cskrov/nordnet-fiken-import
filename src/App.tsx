@@ -5,19 +5,40 @@ import { DropZone } from '@/components/DropZone';
 import { AccountSections } from '@/components/Fiken/AccountSections';
 import { Header } from '@/components/Header';
 import { Heading, HeadingSize } from '@/components/Heading';
+import { Modal } from '@/components/Modal/Modal';
+import { ModalVariant } from '@/components/Modal/types';
 import { NordnetSection } from '@/components/Nordnet/NordnetSection';
 import { Row } from '@/components/Row';
 import { UploadButton } from '@/components/UploadButton';
 import type { CsvFile } from '@/lib/csv';
+import { type RejectedFile, validateNordnetFiles } from '@/lib/nordnet/validate-nordnet-files';
 import DeleteAllIcon from '~icons/mdi/delete-sweep';
 
 export const App: VoidComponent = () => {
   const [csvFileList, setCsvFileList] = createSignal<CsvFile[]>([]);
+  const [rejectedFileList, setRejectedFileList] = createSignal<RejectedFile[]>([]);
 
   const removeFile = (fileName: string) =>
     setCsvFileList((files) => files.filter((file) => file.fileName !== fileName));
 
   const addFiles = (files: CsvFile[]) => {
+    const { validFiles, rejectedFiles } = validateNordnetFiles(files);
+
+    setRejectedFileList(rejectedFiles);
+
+    if (rejectedFiles.length !== 0) {
+      umami.track('Files rejected', {
+        rejectedFileCount: rejectedFiles.length,
+        reasons: rejectedFiles.map(({ reason }) => reason).join(' | '),
+      });
+    }
+
+    if (validFiles.length !== 0) {
+      addValidFiles(validFiles);
+    }
+  };
+
+  const addValidFiles = (files: CsvFile[]) => {
     const previousFileList = csvFileList();
     const newFileList = [...previousFileList.filter((e) => !files.some((n) => n.fileName === e.fileName)), ...files];
 
@@ -81,6 +102,27 @@ export const App: VoidComponent = () => {
 
         <AccountSections csvFiles={csvFileList} />
       </main>
+
+      <Modal
+        isOpen={() => rejectedFileList().length !== 0}
+        onClose={() => setRejectedFileList([])}
+        variant={ModalVariant.ERROR}
+      >
+        <span>
+          {rejectedFileList().length === 1 ? 'Denne filen ble ikke lagt til:' : 'Disse filene ble ikke lagt til:'}
+        </span>
+        <ul class="flex flex-col gap-y-2">
+          <For each={rejectedFileList()}>
+            {({ fileName, reason }) => (
+              <li class="flex flex-col">
+                <span class="font-mono">{fileName}</span>
+                <span>{reason}</span>
+              </li>
+            )}
+          </For>
+        </ul>
+        <span>Eksporter transaksjonene fra Nordnet på nytt og last opp filen uten endringer.</span>
+      </Modal>
 
       <AppFooter />
     </DropZone>
