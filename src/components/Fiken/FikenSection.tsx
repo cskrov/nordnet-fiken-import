@@ -5,24 +5,13 @@ import { Button, ButtonVariant } from '@/components/Button';
 import { FikenDownloadButtons } from '@/components/Fiken/FikenDownloadButtons';
 import { FikenFile } from '@/components/Fiken/FikenFile';
 import { fikenLinesToFikenFiles, nordnetLinesToFikenLines } from '@/lib/fiken/fiken-files';
+import { maxByDate, minByDate } from '@/lib/fiken/ordering';
 import type { FikenLine } from '@/lib/fiken/types';
 import { fixNordnetLines } from '@/lib/nordnet/csv-to-nordnet-lines';
 import type { NordnetLine } from '@/lib/nordnet/types';
 import { NordnetType } from '@/lib/nordnet/types';
 import { pad } from '@/lib/pad-number';
 import CreationIcon from '~icons/mdi/creation';
-
-const minByDate = (lines: FikenLine[]): FikenLine | undefined =>
-  lines.reduce<FikenLine | undefined>(
-    (min, line) => (min === undefined || line.bokførtDato.getTime() < min.bokførtDato.getTime() ? line : min),
-    undefined,
-  );
-
-const maxByDate = (lines: FikenLine[]): FikenLine | undefined =>
-  lines.reduce<FikenLine | undefined>(
-    (max, line) => (max === undefined || line.bokførtDato.getTime() > max.bokførtDato.getTime() ? line : max),
-    undefined,
-  );
 
 interface FikenFilesProps {
   nordnetLines: Accessor<NordnetLine[]>;
