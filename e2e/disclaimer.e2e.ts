@@ -37,3 +37,25 @@ test('"Mer info" opens the info dialog, which closes with Escape', async ({ page
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });
+
+test('the info dialog closes with a click on the backdrop, but not when a drag ends there', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Mer info' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+
+  // Selecting text and releasing outside the dialog.
+  await dialog.getByRole('heading', { name: 'Databehandling' }).hover();
+  await page.mouse.down();
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+  await expect(dialog).toBeVisible();
+
+  await page.mouse.click(5, 5);
+  await expect(dialog).toBeHidden();
+
+  // It can be opened again.
+  await page.getByRole('button', { name: 'Mer info' }).click();
+  await expect(dialog).toBeVisible();
+});
