@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { endOfMonth } from 'date-fns';
 import type { CsvFile } from '@/lib/csv';
 import { parseMoney } from '@/lib/money';
 import { fixNordnetLines, groupNordnetLinesByAccount, toNordnetLines } from '@/lib/nordnet/csv-to-nordnet-lines';
@@ -212,5 +213,73 @@ describe('fixNordnetLines per account', () => {
     const ids = fixed.filter((l) => !l.generated).map((l) => l.id);
 
     expect(ids).toEqual(['9', '10', '100']);
+  });
+});
+
+describe('fixNordnetLines month-end saldo lines', () => {
+  const makeLineOn = (id: string, year: number, month: number, day: number, saldo: bigint): NordnetLine =>
+    makeNordnetLine({
+      id,
+      portefølje: 'A',
+      bokførtDato: new Date(year, month - 1, day),
+      handelsDato: new Date(year, month - 1, day),
+      oppgjørsDato: new Date(year, month - 1, day),
+      month,
+      year,
+      beløp: 0n,
+      saldo,
+    });
+
+  const generatedIds = (lines: NordnetLine[]): string[] => lines.filter((l) => l.generated).map((l) => l.id);
+
+  it('should generate month-end lines across a year boundary', () => {
+    const fixed = fixNordnetLines([makeLineOn('1', 2024, 11, 15, 100n), makeLineOn('2', 2025, 2, 28, 100n)]);
+    const generated = fixed.filter((l) => l.generated);
+
+    expect(generatedIds(fixed)).toEqual(['generert-saldo-2024-11', 'generert-saldo-2024-12', 'generert-saldo-2025-01']);
+    expect(generated.map((l) => [l.year, l.month])).toEqual([
+      [2024, 11],
+      [2024, 12],
+      [2025, 1],
+    ]);
+    expect(generated.map((l) => l.handelsDato)).toEqual([
+      endOfMonth(new Date(2024, 10, 1)),
+      endOfMonth(new Date(2024, 11, 1)),
+      endOfMonth(new Date(2025, 0, 1)),
+    ]);
+    expect(generated.every((l) => l.saldo === 100n)).toBe(true);
+  });
+
+  it('should generate the December balance when the next line is in January', () => {
+    const fixed = fixNordnetLines([makeLineOn('1', 2024, 12, 15, 100n), makeLineOn('2', 2025, 1, 31, 100n)]);
+
+    expect(generatedIds(fixed)).toEqual(['generert-saldo-2024-12']);
+  });
+
+  it('should generate twelve lines when the next line is in the same month a year later', () => {
+    const fixed = fixNordnetLines([makeLineOn('1', 2024, 1, 15, 100n), makeLineOn('2', 2025, 1, 31, 100n)]);
+
+    expect(generatedIds(fixed)).toEqual([
+      'generert-saldo-2024-01',
+      'generert-saldo-2024-02',
+      'generert-saldo-2024-03',
+      'generert-saldo-2024-04',
+      'generert-saldo-2024-05',
+      'generert-saldo-2024-06',
+      'generert-saldo-2024-07',
+      'generert-saldo-2024-08',
+      'generert-saldo-2024-09',
+      'generert-saldo-2024-10',
+      'generert-saldo-2024-11',
+      'generert-saldo-2024-12',
+    ]);
+  });
+
+  it('should skip the month of a line on the last day of December', () => {
+    const fixed = fixNordnetLines([makeLineOn('1', 2024, 12, 31, 100n), makeLineOn('2', 2025, 2, 28, 100n)]);
+    const generated = fixed.filter((l) => l.generated);
+
+    expect(generatedIds(fixed)).toEqual(['generert-saldo-2025-01']);
+    expect(generated.map((l) => [l.year, l.month])).toEqual([[2025, 1]]);
   });
 });

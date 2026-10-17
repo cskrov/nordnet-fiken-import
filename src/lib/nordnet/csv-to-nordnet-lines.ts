@@ -163,10 +163,7 @@ const generateMissingLines = (nordnetLines: NordnetLine[]): NordnetLine[] => {
       ];
     }
 
-    const currentLineMonth = line.month;
-    const nextLineMonth = nextLine.month;
-
-    const monthDiff = nextLineMonth - currentLineMonth;
+    const monthDiff = toMonthIndex(nextLine) - toMonthIndex(line);
 
     // Lines are in the same month.
     if (monthDiff === 0) {
@@ -182,13 +179,14 @@ const generateMissingLines = (nordnetLines: NordnetLine[]): NordnetLine[] => {
     const missingMonths: NordnetLine[] = [];
 
     for (let i = start; i < monthDiff; i++) {
-      const month = currentLineMonth + (i % 12);
-      const year = currentLineMonth === 12 ? line.year + 1 : line.year;
+      const endOfMissingMonth = endOfMonth(addMonths(line.handelsDato, i));
+      const month = endOfMissingMonth.getMonth() + 1;
+      const year = endOfMissingMonth.getFullYear();
 
       missingMonths.push({
-        bokførtDato: endOfMonth(addMonths(line.handelsDato, i)),
-        handelsDato: endOfMonth(addMonths(line.handelsDato, i)),
-        oppgjørsDato: endOfMonth(addMonths(line.handelsDato, i)),
+        bokførtDato: endOfMissingMonth,
+        handelsDato: endOfMissingMonth,
+        oppgjørsDato: endOfMissingMonth,
         portefølje: line.portefølje,
         beløp: 0n,
         saldo: line.saldo,
@@ -210,6 +208,8 @@ const generateMissingLines = (nordnetLines: NordnetLine[]): NordnetLine[] => {
     return [line, ...missingMonths];
   });
 };
+
+const toMonthIndex = ({ year, month }: NordnetLine): number => year * 12 + month;
 
 export const fixNordnetLines = (lines: NordnetLine[]): NordnetLine[] =>
   generateMissingLines(sortNordnetLines(deduplicateNordnetLines(lines)));
