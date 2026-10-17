@@ -39,7 +39,7 @@ test('converts a Nordnet export to monthly Fiken files', async ({ page }) => {
     // biome-ignore format: Table rows are easier to read on one line.
     ['3', '15. jan. 2025', AF, AF, 'Kjøp av DNB Global Indeks A (NO0010582984)', 'NO0010582984', '8 990,00 kr', '2 000,00 kr', '0,00 kr', '6 990,00 kr', '1000000003', 'aksjekonto-2025-01-06.csv (8)'],
     // biome-ignore format: Table rows are easier to read on one line.
-    ['4', '30. jan. 2025', AF, '', 'Plattformavgift januar', '', '6 990,00 kr', '20,00 kr', '0,00 kr', '6 970,00 kr', '1000000004', 'aksjekonto-2025-01-06.csv (7)'],
+    ['4', '30. jan. 2025', AF, 'Ikke relevant', 'Plattformavgift januar', '', '6 990,00 kr', '20,00 kr', '0,00 kr', '6 970,00 kr', '1000000004', 'aksjekonto-2025-01-06.csv (7)'],
     // biome-ignore format: Table rows are easier to read on one line.
     ['5', '31. jan. 2025', AF, AF, 'Saldo', '', '6 970,00 kr', '0,00 kr', '0,00 kr', '6 970,00 kr', 'generert-saldo-2025-01', 'Generert'],
   ]);
@@ -58,9 +58,9 @@ test('converts a Nordnet export to monthly Fiken files', async ({ page }) => {
 
   expect(await getTableRows(getFikenFile(account, afFileName('06')))).toEqual([
     // biome-ignore format: Table rows are easier to read on one line.
-    ['1', '02. juni 2025', AF, '', 'Plattformavgift mai', '', '5 144,56 kr', '30,00 kr', '0,00 kr', '5 114,56 kr', '1000000009', 'aksjekonto-2025-01-06.csv (2)'],
+    ['1', '02. juni 2025', AF, 'Ikke relevant', 'Plattformavgift mai', '', '5 144,56 kr', '30,00 kr', '0,00 kr', '5 114,56 kr', '1000000009', 'aksjekonto-2025-01-06.csv (2)'],
     // biome-ignore format: Table rows are easier to read on one line.
-    ['2', '02. juni 2025', AF, '', 'MVA', '', '5 114,56 kr', '7,50 kr', '0,00 kr', '5 107,06 kr', '1000000010', 'aksjekonto-2025-01-06.csv (1)'],
+    ['2', '02. juni 2025', AF, 'Ikke relevant', 'MVA', '', '5 114,56 kr', '7,50 kr', '0,00 kr', '5 107,06 kr', '1000000010', 'aksjekonto-2025-01-06.csv (1)'],
     // biome-ignore format: Table rows are easier to read on one line.
     ['3', '30. juni 2025', AF, AF, 'Saldo', '', '5 107,06 kr', '0,00 kr', '0,00 kr', '5 107,06 kr', 'generert-saldo-2025-06', 'Generert'],
   ]);

@@ -107,7 +107,14 @@ interface ToAccountProps {
 }
 
 const ToAccount: VoidComponent<ToAccountProps> = (props) => (
-  <Show when={asUttakLine(props.line())} fallback={<span>{props.line().tilKonto()}</span>}>
+  <Show
+    when={asUttakLine(props.line())}
+    fallback={
+      <Show when={props.line().tilKonto() !== null} fallback={<span class={IGNORED_CLASSES}>Ikke relevant</span>}>
+        <span>{props.line().tilKonto()}</span>
+      </Show>
+    }
+  >
     {(line) => <Account account={line().tilKonto} line={line} setAccount={(account) => line().setTilKonto(account)} />}
   </Show>
 );
