@@ -19,6 +19,11 @@ const FIKEN_CSV_HEADERS = [
 
 export const FIKEN_TABLE_HEADERS = [...FIKEN_CSV_HEADERS, 'Fra fil (linje)'];
 
+const FIELD_SEPARATOR = ';';
+const ROW_SEPARATOR = '\n';
+const LINE_BREAKS = /\r\n|\r|\n/gu;
+const SEPARATOR_CHARACTERS = /[;\r\n]/u;
+
 export const toFikenCsv = (fikenLines: FikenLine[]): Csv => {
   if (fikenLines.length === 0) {
     throw new Error('Ingen linjer å laste ned.');
@@ -52,6 +57,18 @@ export const toFikenCsv = (fikenLines: FikenLine[]): Csv => {
     throw new Error(`${missingAccountNumberCount} linjer mangler kontonummer.`);
   }
 
+  const invalidAccountNumberCount = userAccountNumbers.filter(hasSeparatorCharacters).length;
+
+  if (invalidAccountNumberCount === 1) {
+    throw new Error('Én linje har kontonummer som inneholder semikolon eller linjeskift.');
+  }
+
+  if (invalidAccountNumberCount > 1) {
+    throw new Error(
+      `${invalidAccountNumberCount.toString(10)} linjer har kontonummer som inneholder semikolon eller linjeskift.`,
+    );
+  }
+
   const rows = fikenLines.map<CsvRow>(
     ({ bokførtDato, fraKonto, tilKonto, forklarendeTekst, isin, inngående, ut, inn, saldo, referanse }) => [
       format(bokførtDato, 'yyyy-MM-dd'),
@@ -74,8 +91,7 @@ export const toFikenCsv = (fikenLines: FikenLine[]): Csv => {
   return { headers: FIKEN_CSV_HEADERS, rows };
 };
 
-export const serializeFikenCsv = (csv: Csv): string =>
-  [csv.headers.join(';'), ...csv.rows.map((row) => row.join(';'))].join('\n');
+export const serializeFikenCsv = (csv: Csv): string => [csv.headers, ...csv.rows].map(serializeRow).join(ROW_SEPARATOR);
 
 const lineRequiresAccountNumber = (line: FikenLine): boolean =>
   line.type === NordnetType.INNSKUDD || line.type === NordnetType.UTTAK;
@@ -88,3 +104,13 @@ const getUserAccountNumber = (line: FikenLine): string | null =>
   line.type === NordnetType.UTTAK ? line.tilKonto() : line.fraKonto();
 
 const isNullOrEmpty = (s: string | null): boolean => s === null || s.length === 0;
+
+const hasSeparatorCharacters = (s: string | null): boolean => s !== null && SEPARATOR_CHARACTERS.test(s);
+
+const serializeRow = (row: CsvRow): string => row.map(sanitizeField).join(FIELD_SEPARATOR);
+
+/**
+ * Fields are not quoted, so a separator or line break inside a value would shift the columns.
+ * Replace them in text from Nordnet. Account numbers from the user are rejected in `toFikenCsv` instead.
+ */
+const sanitizeField = (field: string): string => field.replaceAll(LINE_BREAKS, ' ').replaceAll(FIELD_SEPARATOR, ',');
