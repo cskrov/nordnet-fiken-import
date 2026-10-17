@@ -1,4 +1,13 @@
-import { expect, Fixture, getAccount, getFikenFile, getFikenFileNames, test, uploadFiles } from './setup';
+import {
+  expect,
+  Fixture,
+  getAccount,
+  getFikenFile,
+  getFikenFileNames,
+  test,
+  uploadEditedFile,
+  uploadFiles,
+} from './setup';
 
 const AF = '18273645';
 
@@ -103,4 +112,56 @@ test('renames the account, and uses the name in file names', async ({ page }) =>
   await uploadFiles(page, Fixture.AKSJEKONTO_JAN_JUN);
   await expect(getAccount(page, AF).getByRole('button', { name: 'Langsiktig' })).toBeVisible();
   expect((await getFikenFileNames(getAccount(page, AF))).at(0)).toBe(`nordnet-langsiktig-${AF}-2025-01.fiken.csv`);
+});
+
+test('keeps generated months and an open name edit when files for other accounts change', async ({ page }) => {
+  await page.goto('/');
+  await uploadFiles(page, Fixture.AKSJEKONTO_JAN_JUN);
+
+  const account = getAccount(page, AF);
+  await account.getByRole('button', { name: 'Generer saldo for juli 2025' }).click();
+
+  const july = getFikenFile(account, `nordnet-aksje-_og_fondskonto-${AF}-2025-07.fiken.csv`);
+  await expect(july).toContainText('generert-saldo-2025-07');
+
+  await account.getByRole('button', { name: 'Aksje- og fondskonto' }).click();
+  const nameInput = account.getByPlaceholder('Navn');
+  await nameInput.fill('Halvferdig');
+
+  await uploadFiles(page, Fixture.SPAREKONTO);
+  await expect(getAccount(page, '29384756')).toBeVisible();
+  await expect(july).toContainText('generert-saldo-2025-07');
+  await expect(nameInput).toHaveValue('Halvferdig');
+  await nameInput.press('Escape');
+
+  // This export has transactions in July, so the generated month no longer applies.
+  await uploadFiles(page, Fixture.AKSJEKONTO_MAI_AUG);
+  await expect(july).toContainText('1000000011');
+  await expect(july.locator('tbody tr')).toHaveCount(2);
+  await expect(account.getByRole('button', { name: 'Slett', exact: true })).toHaveCount(0);
+  await expect(account.getByRole('button', { name: 'Generer saldo for september 2025' })).toBeVisible();
+});
+
+test('drops generated months when a corrected export changes the saldo', async ({ page }) => {
+  await page.goto('/');
+  await uploadFiles(page, Fixture.AKSJEKONTO_JAN_JUN);
+
+  const account = getAccount(page, AF);
+  const generateJuly = account.getByRole('button', { name: 'Generer saldo for juli 2025' });
+  await generateJuly.click();
+
+  const july = getFikenFile(account, `nordnet-aksje-_og_fondskonto-${AF}-2025-07.fiken.csv`);
+  await expect(july.locator('tbody tr')).toContainText('5 107,06 kr');
+
+  // The last transaction has the same id, but another amount and saldo.
+  await uploadEditedFile(page, Fixture.AKSJEKONTO_JAN_JUN, (text) =>
+    text.replace('\t-7,5\t', '\t-8\t').replace('\t5107,06\t', '\t5106,56\t'),
+  );
+
+  await expect(account).toContainText('5 106,56 kr');
+  await expect(account).not.toContainText('5 107,06 kr');
+  await expect(july).toBeHidden();
+
+  await generateJuly.click();
+  await expect(july.locator('tbody tr')).toContainText('5 106,56 kr');
 });

@@ -82,35 +82,40 @@ export const AccountSections: VoidComponent<AccountSectionsProps> = (props) => {
           Fiken
         </Heading>
 
-        <For each={accountGroups()}>
-          {([accountNumber, lines]) => {
-            const detectedType = detectAccountType(lines);
-            const detectedName = ACCOUNT_TYPE_NAMES[detectedType];
-            const [accountAlias, setAccountAlias] = createSignal(getAccountName(accountNumber) ?? detectedName);
-
-            const onNameChange = (newName: string) => {
-              setAccountAlias(newName);
-            };
-
-            return (
-              <section class="rounded-xl border border-surface-600 overflow-hidden bg-surface-800/50">
-                <AccountHeading
-                  accountNumber={accountNumber}
-                  initialName={accountAlias()}
-                  detectedType={detectedType}
-                  onNameChange={onNameChange}
-                  headerBand
-                />
-
-                <div class="p-4">
-                  <FikenSection nordnetLines={() => lines} accountAlias={accountAlias()} />
-                </div>
-              </section>
-            );
-          }}
+        {/* Keyed by account number, to keep each account section (and its state) when files are added or removed. */}
+        <For each={accountGroups()} keyed={([accountNumber]) => accountNumber}>
+          {(group) => <AccountSection accountNumber={group()[0]} lines={() => group()[1]} />}
         </For>
       </section>
     </Show>
+  );
+};
+
+interface AccountSectionProps {
+  accountNumber: string;
+  lines: Accessor<NordnetLine[]>;
+}
+
+const AccountSection: VoidComponent<AccountSectionProps> = (props) => {
+  const detectedType = createMemo(() => detectAccountType(props.lines()));
+  const [accountAlias, setAccountAlias] = createSignal(
+    () => getAccountName(props.accountNumber) ?? ACCOUNT_TYPE_NAMES[detectedType()],
+  );
+
+  return (
+    <section class="rounded-xl border border-surface-600 overflow-hidden bg-surface-800/50">
+      <AccountHeading
+        accountNumber={props.accountNumber}
+        initialName={accountAlias()}
+        detectedType={detectedType()}
+        onNameChange={(name) => setAccountAlias(name)}
+        headerBand
+      />
+
+      <div class="p-4">
+        <FikenSection nordnetLines={props.lines} accountAlias={accountAlias()} />
+      </div>
+    </section>
   );
 };
 
@@ -214,7 +219,7 @@ const AccountHeading: VoidComponent<AccountHeadingProps> = (props) => {
             }}
             type="text"
             placeholder="Navn"
-            value={name()}
+            defaultValue={name()}
             onKeyDown={onKeyDown}
             list={dataListId()}
             class="bg-transparent border-0 border-b border-surface-400 focus:border-primary-500 outline-none text-base font-bold text-text-default px-1 h-6"

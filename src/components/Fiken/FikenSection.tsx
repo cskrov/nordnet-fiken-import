@@ -1,6 +1,6 @@
 import { addMonths, endOfMonth, format, isBefore, startOfMonth, subMonths } from 'date-fns';
 import { nb } from 'date-fns/locale/nb';
-import { type Accessor, createEffect, createMemo, createSignal, For, Show, type VoidComponent } from 'solid-js';
+import { type Accessor, createMemo, createSignal, For, Show, type VoidComponent } from 'solid-js';
 import { Button, ButtonVariant } from '@/components/Button';
 import { FikenDownloadButtons } from '@/components/Fiken/FikenDownloadButtons';
 import { FikenFile } from '@/components/Fiken/FikenFile';
@@ -20,7 +20,23 @@ interface FikenFilesProps {
 
 export const FikenSection: VoidComponent<FikenFilesProps> = (props) => {
   const convertedFikenLines = createMemo(() => nordnetLinesToFikenLines(fixNordnetLines(props.nordnetLines())));
-  const [generatedFikenLines, setGeneratedFikenLines] = createSignal<FikenLine[]>([]);
+
+  // The lines of every account are rebuilt whenever any file is added or removed, so compare the content that the
+  // generated lines build on. A corrected export can have the same references with other dates or amounts.
+  const convertedContent = createMemo(() =>
+    convertedFikenLines()
+      .map(({ referanse, bokførtDato, inngående, saldo }) =>
+        [referanse, bokførtDato.getTime(), inngående, saldo].join('\t'),
+      )
+      .join('\n'),
+  );
+
+  // Generated lines build on the converted lines, so start over when the converted lines change.
+  const [generatedFikenLines, setGeneratedFikenLines] = createSignal<FikenLine[]>(() => {
+    convertedContent();
+
+    return [];
+  });
 
   const firstLine: Accessor<FikenLine | undefined> = () =>
     minByDate([...generatedFikenLines(), ...convertedFikenLines()]);
@@ -30,16 +46,6 @@ export const FikenSection: VoidComponent<FikenFilesProps> = (props) => {
 
   const removeGeneratedFikenLines = (lines: FikenLine[]) =>
     setGeneratedFikenLines((generated) => generated.filter((l) => !lines.includes(l)));
-
-  // If there are no converted lines, remove all generated lines.
-  createEffect(
-    () => convertedFikenLines().length === 0,
-    (isEmpty) => {
-      if (isEmpty) {
-        setGeneratedFikenLines([]);
-      }
-    },
-  );
 
   return (
     <Show when={firstLine()}>
