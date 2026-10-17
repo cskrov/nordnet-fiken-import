@@ -3,6 +3,7 @@ import { AppFooter } from '@/components/AppFooter';
 import { Button, ButtonVariant } from '@/components/Button';
 import { DropZone } from '@/components/DropZone';
 import { AccountSections } from '@/components/Fiken/AccountSections';
+import { ConversionErrorBoundary } from '@/components/Fiken/ConversionErrorBoundary';
 import { Header } from '@/components/Header';
 import { Heading, HeadingSize } from '@/components/Heading';
 import { Modal } from '@/components/Modal/Modal';
@@ -100,7 +101,9 @@ export const App: VoidComponent = () => {
           </Show>
         </section>
 
-        <AccountSections csvFiles={csvFileList} />
+        <ConversionErrorBoundary onClearFiles={clearFiles}>
+          <AccountSections csvFiles={csvFileList} />
+        </ConversionErrorBoundary>
       </main>
 
       <Modal

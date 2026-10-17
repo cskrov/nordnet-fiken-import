@@ -244,3 +244,48 @@ test('warns about unknown transaction types and unexpected saldo', async ({ page
   await dialog.getByRole('button', { name: 'Lukk' }).click();
   await expect(dialog).toBeHidden();
 });
+
+test('shows an error if the conversion fails, and recovers when the files change', async ({ page }) => {
+  const message = 'Konverteringen feilet';
+  expectConsoleError(message);
+
+  // Invalid files are rejected on upload, so break the conversion of the savings account's deposit instead.
+  await page.addInitScript((errorMessage) => {
+    const getItem = Storage.prototype.getItem;
+
+    Storage.prototype.getItem = function (key) {
+      if (key === 'account-2000000001') {
+        throw new Error(errorMessage);
+      }
+
+      return getItem.call(this, key);
+    };
+  }, message);
+
+  await page.goto('/');
+  await uploadFiles(page, Fixture.AKSJEKONTO_JAN_JUN);
+  await expect(getAccount(page, AF)).toBeVisible();
+
+  const error = page.getByText('Noe gikk galt under konverteringen til Fiken-format.');
+
+  await uploadFiles(page, Fixture.SPAREKONTO);
+  await expect(error).toBeVisible();
+  await expect(page.getByText(message)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'sparekonto.csv (4 linjer)' })).toBeVisible();
+
+  // Removing the file that fails brings the other account back.
+  await page
+    .getByRole('heading')
+    .filter({ has: page.getByRole('button', { name: 'sparekonto.csv (4 linjer)' }) })
+    .getByRole('button')
+    .last()
+    .click();
+  await expect(error).toBeHidden();
+  await expect(getAccount(page, AF)).toBeVisible();
+
+  await uploadFiles(page, Fixture.SPAREKONTO);
+  await expect(error).toBeVisible();
+  await page.getByRole('button', { name: 'Slett alle' }).last().click();
+  await expect(error).toBeHidden();
+  await expect(page.getByText('Dra og slipp CSV-filer fra Nordnet hvor som helst.')).toBeVisible();
+});
