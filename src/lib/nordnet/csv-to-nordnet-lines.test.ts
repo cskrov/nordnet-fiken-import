@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import type { CsvFile } from '@/lib/csv';
+import { parseMoney } from '@/lib/money';
 import { fixNordnetLines, groupNordnetLinesByAccount, toNordnetLines } from '@/lib/nordnet/csv-to-nordnet-lines';
 import type { NordnetLine } from '@/lib/nordnet/types';
 
@@ -98,7 +100,7 @@ describe('toNordnetLines', () => {
       makeRow('102', '2024-03-16', 'Konto B', 'INNSKUDD', '2 000', '8 000'),
     ];
 
-    const csvFiles = [
+    const csvFiles: CsvFile[] = [
       {
         fileName: 'test.csv',
         data: {
@@ -116,6 +118,27 @@ describe('toNordnetLines', () => {
     expect(accountNames.size).toBe(2);
     expect(accountNames.has('Konto A')).toBe(true);
     expect(accountNames.has('Konto B')).toBe(true);
+  });
+
+  it('should recognize UTBYTTE as a known transaction type', () => {
+    const headers = makeHeaders();
+    const rows = [makeRow('201', '2024-05-10', 'Konto A', 'UTBYTTE', '150,25', '3 150,25')];
+
+    const csvFiles: CsvFile[] = [
+      {
+        fileName: 'test.csv',
+        data: {
+          headers: headers.split('\t'),
+          rows: rows.map((r) => r.split('\t')),
+        },
+      },
+    ];
+
+    const [line] = toNordnetLines(csvFiles);
+
+    expect(line?.transaksjonstype).toBe('UTBYTTE');
+    expect(line?.unknownType).toBe(false);
+    expect(line?.beløp).toBe(parseMoney('150,25'));
   });
 });
 

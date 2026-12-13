@@ -124,6 +124,7 @@ export const AccountSections: VoidComponent<AccountSectionsProps> = (props) => {
 const INVESTMENT_TRANSACTION_TYPES: ReadonlySet<string> = new Set([
   NordnetType.KJØPT,
   NordnetType.SALG,
+  NordnetType.UTBYTTE,
   NordnetType.PLATTFORMAVGIFT,
   NordnetType.PLATTFORMAVG_KORR,
   NordnetType.MVA,

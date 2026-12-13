@@ -41,6 +41,8 @@ export const getKonti = ({ transaksjonstype, portefølje, transaksjonstekst, bel
         return { fraKonto: portefølje, tilKonto: null };
       case NordnetType.TILBAKEBETALING:
         return { fraKonto: null, tilKonto: portefølje };
+      case NordnetType.UTBYTTE:
+        return { fraKonto: null, tilKonto: portefølje };
       case NordnetType.UTTAK:
         return {
           fraKonto: portefølje,
