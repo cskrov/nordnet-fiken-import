@@ -1,0 +1,4 @@
+Id	Bokføringsdag	Handelsdag	Oppgjørsdag	Portefølje	Transaksjonstype	Verdipapir	ISIN	Antall	Kurs	Rente	Totale Avgifter	Valuta	Beløp	Valuta	Kjøpsverdi	Valuta	Resultat	Valuta	Totalt antall	Saldo	Vekslingskurs	Transaksjonstekst	Makuleringsdato	Sluttseddelnummer	Verifikationsnummer	Kurtasje	Valuta	Valutakurs	Innledende rente
+3000000004	2025-03-20	2025-03-20	2025-03-20	47586930	TILDELING INNLEGG RE	Equinor TR	NO0013536151	10					0	NOK					10	2700		TILDELING TEGNINGSRETTER			9200000004				
+3000000003	2025-03-12	2025-03-12	2025-03-14	47586930	KJØPT	Equinor	NO0010096985	10	20				-200	NOK	200	NOK			10	2700				8100000001	9200000003				
+3000000001	2025-01-10	2025-01-10	2025-01-10	47586930	INNSKUDD								3000	NOK						3000		Fra konto 12345678903			9200000001				

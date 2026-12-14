@@ -1,6 +1,7 @@
 node_modules
 output
 *.csv
+!e2e/fixtures/*.csv
 
 # TypeScript cache
 .tsbuildinfo
@@ -14,3 +15,7 @@ testfiles
 # OS
 .DS_Store
 Thumbs.db
+
+# Playwright
+test-results
+playwright-report

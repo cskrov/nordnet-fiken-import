@@ -1,0 +1,2 @@
+# Nordnet exports are UTF-16LE with BOM and CRLF line endings. Store the fixtures as UTF-8 in Git, so diffs are readable.
+e2e/fixtures/*.csv text working-tree-encoding=UTF-16LE-BOM eol=crlf

@@ -82,6 +82,15 @@
     }
   },
   "files": {
-    "includes": ["**", "!dist", "!output", "!testfiles", "!node_modules", "!.claude"]
+    "includes": [
+      "**",
+      "!dist",
+      "!output",
+      "!testfiles",
+      "!node_modules",
+      "!.claude",
+      "!test-results",
+      "!playwright-report"
+    ]
   }
 }

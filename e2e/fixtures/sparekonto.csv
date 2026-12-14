@@ -1,0 +1,5 @@
+Id	Bokføringsdag	Handelsdag	Oppgjørsdag	Portefølje	Transaksjonstype	Verdipapir	ISIN	Antall	Kurs	Rente	Totale Avgifter	Valuta	Beløp	Valuta	Kjøpsverdi	Valuta	Resultat	Valuta	Totalt antall	Saldo	Vekslingskurs	Transaksjonstekst	Makuleringsdato	Sluttseddelnummer	Verifikationsnummer	Kurtasje	Valuta	Valutakurs	Innledende rente
+2000000004	2025-04-30	2025-04-30	2025-04-30	29384756	KREDITRENTE								2,34	NOK						1005,55		Kreditrente april			9100000004				
+2000000003	2025-04-15	2025-04-15	2025-04-15	29384756	UTTAK INTERNET								-1000	NOK						1003,21		Til konto 98765432109			9100000003				
+2000000002	2025-03-31	2025-03-31	2025-03-31	29384756	KREDITRENTE								3,21	NOK						2003,21		Kreditrente mars			9100000002				
+2000000001	2025-03-03	2025-03-03	2025-03-03	29384756	INNSKUDD								2000	NOK						2000		INNSKUDD			9100000001				
