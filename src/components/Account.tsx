@@ -1,4 +1,5 @@
-import type { Accessor, JSX, VoidComponent } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import type { Accessor, VoidComponent } from 'solid-js';
 import { removeLocalStorageAccountNumber, setLocalStorageAccountNumber } from '@/lib/fiken/account-number';
 import type { FikenLineInnskudd, FikenLineUttak } from '@/lib/fiken/types';
 

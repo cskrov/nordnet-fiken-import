@@ -5,7 +5,7 @@ import { Account } from '@/components/Account';
 import { ButtonSize, ButtonVariant } from '@/components/Button';
 import { ModalButton } from '@/components/Modal/ModalButton';
 import { DisplayMoney } from '@/components/Money';
-import { isInnskuddLineAccessor, isUttakLineAccessor } from '@/lib/fiken/guards';
+import { asInnskuddLine, asUttakLine } from '@/lib/fiken/guards';
 import type { FikenLine } from '@/lib/fiken/types';
 import HelpIcon from '~icons/mdi/HelpCircle';
 import WarningIcon from '~icons/mdi/Warning';
@@ -89,45 +89,28 @@ interface FromAccountProps {
   line: Accessor<FikenLine>;
 }
 
-const FromAccount: VoidComponent<FromAccountProps> = (props) => {
-  if (isInnskuddLineAccessor(props.line)) {
-    return (
-      <Account
-        account={props.line().fraKonto}
-        line={props.line}
-        setAccount={(account) => props.line().setFraKonto(account)}
-      />
-    );
-  }
-
-  if (props.line().fraKonto() === null) {
-    return <span class={IGNORED_CLASSES}>Ikke relevant</span>;
-  }
-
-  return <span>{props.line().fraKonto()}</span>;
-};
+const FromAccount: VoidComponent<FromAccountProps> = (props) => (
+  <Show
+    when={asInnskuddLine(props.line())}
+    fallback={
+      <Show when={props.line().fraKonto() !== null} fallback={<span class={IGNORED_CLASSES}>Ikke relevant</span>}>
+        <span>{props.line().fraKonto()}</span>
+      </Show>
+    }
+  >
+    {(line) => <Account account={line().fraKonto} line={line} setAccount={(account) => line().setFraKonto(account)} />}
+  </Show>
+);
 
 interface ToAccountProps {
   line: Accessor<FikenLine>;
 }
 
-const ToAccount: VoidComponent<ToAccountProps> = (props) => {
-  if (isUttakLineAccessor(props.line)) {
-    return (
-      <Account
-        account={props.line().tilKonto}
-        line={props.line}
-        setAccount={(account) => props.line().setTilKonto(account)}
-      />
-    );
-  }
-
-  if (props.line().tilKonto === null) {
-    return <span class={IGNORED_CLASSES}>Ikke relevant</span>;
-  }
-
-  return <span>{props.line().tilKonto()}</span>;
-};
+const ToAccount: VoidComponent<ToAccountProps> = (props) => (
+  <Show when={asUttakLine(props.line())} fallback={<span>{props.line().tilKonto()}</span>}>
+    {(line) => <Account account={line().tilKonto} line={line} setAccount={(account) => line().setTilKonto(account)} />}
+  </Show>
+);
 
 interface DateElementProps {
   date: Date;

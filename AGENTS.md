@@ -1,6 +1,7 @@
 # AGENTS.md
 
 ## Commands
+
 - Install dependencies: `bun i`
 - Run unit tests: `bun test`
 - Check types: `bun typecheck`
@@ -8,6 +9,7 @@
 - Lint and fix code: `bun lint --fix`
 
 ## Code style
+
 - TypeScript strict mode
 - No implicit boolean conversions
 - No type coercion

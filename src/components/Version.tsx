@@ -1,4 +1,4 @@
-import { type Component, mergeProps } from 'solid-js';
+import { type Component, merge } from 'solid-js';
 
 export enum VersionSize {
   SMALL = 0,
@@ -21,7 +21,7 @@ interface Props {
 }
 
 export const Version: Component<Props> = (rawProps) => {
-  const props = mergeProps({ size: VersionSize.MEDIUM }, rawProps);
+  const props = merge({ size: VersionSize.MEDIUM }, rawProps);
 
   return (
     <span class={`${SIZE[props.size]} bg-gray-700 font-mono`} title={props.title}>

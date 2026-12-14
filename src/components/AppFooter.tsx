@@ -1,4 +1,4 @@
-import { createSignal, Index, type VoidComponent } from 'solid-js';
+import { createSignal, For, type VoidComponent } from 'solid-js';
 import { ButtonSize, ButtonVariant } from '@/components/Button';
 import { Heading, HeadingSize } from '@/components/Heading';
 import { Link } from '@/components/Link';
@@ -36,9 +36,9 @@ export const AppFooter: VoidComponent = () => {
         <p>
           <span>Følgende transaksjonstyper fra Nordnet støttes:</span>
           <span class="inline-flex flex-wrap flex-row gap-1">
-            <Index each={NORDNET_TYPES}>
+            <For each={NORDNET_TYPES} keyed={false}>
               {(type) => <span class="text-xs bg-gray-700 px-1 py-0.5 rounded-sm font-mono">{type()}</span>}
-            </Index>
+            </For>
           </span>
         </p>
         <p>

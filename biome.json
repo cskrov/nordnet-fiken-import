@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.4/schema.json",
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "assist": {
     "actions": {
       "source": {
@@ -82,6 +82,6 @@
     }
   },
   "files": {
-    "includes": ["**", "!dist", "!output", "!testfiles", "!node_modules"]
+    "includes": ["**", "!dist", "!output", "!testfiles", "!node_modules", "!.claude"]
   }
 }

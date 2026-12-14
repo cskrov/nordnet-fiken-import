@@ -1,6 +1,6 @@
 import { format as formatDate, isLastDayOfMonth } from 'date-fns';
 import { nb } from 'date-fns/locale/nb';
-import { createEffect, createResource, createSignal, For, Index, Show, type VoidComponent } from 'solid-js';
+import { createEffect, createSignal, For, Show, type VoidComponent } from 'solid-js';
 import { Button, ButtonSize, ButtonVariant } from '@/components/Button';
 import { FikenRow } from '@/components/Fiken/FikenRow';
 import { Heading, HeadingSize } from '@/components/Heading';
@@ -10,7 +10,7 @@ import { ModalVariant } from '@/components/Modal/types';
 import { Section, SectionVariant } from '@/components/Section';
 import { Table } from '@/components/Table';
 import { downloadFikenLinesCsv } from '@/lib/download';
-import { computeContentHash, getDownloadRecord, markAsDownloaded } from '@/lib/fiken/download-history';
+import { getDownloadRecord, hashContent, markAsDownloaded, serializeContent } from '@/lib/fiken/download-history';
 import { FIKEN_TABLE_HEADERS } from '@/lib/fiken/fiken-csv';
 import type { FikenFileData } from '@/lib/fiken/fiken-files';
 import { isMonth, MONTHS } from '@/lib/month';
@@ -43,7 +43,24 @@ export const FikenFile: VoidComponent<FikenSectionProps> = (props) => {
     return props.fikenFile.year === currentYear && props.fikenFile.month === currentMonth && !isLastDayOfMonth(now);
   };
 
-  const [currentHash] = createResource(() => props.fikenFile, computeContentHash);
+  const [currentHash, setCurrentHash] = createSignal<string | null | undefined>(undefined);
+
+  createEffect(
+    () => serializeContent(props.fikenFile),
+    (content) => {
+      let cancelled = false;
+
+      hashContent(content).then((hash) => {
+        if (!cancelled) {
+          setCurrentHash(hash);
+        }
+      });
+
+      return () => {
+        cancelled = true;
+      };
+    },
+  );
 
   const downloadRecord = () => getDownloadRecord(props.fikenFile);
 
@@ -53,16 +70,19 @@ export const FikenFile: VoidComponent<FikenSectionProps> = (props) => {
     return record !== undefined && hash !== undefined && record.hash !== hash;
   };
 
-  createEffect(() => {
-    if (hasUnexpectedSaldo()) {
-      umami.track('Unexpected saldo', {
-        year: props.fikenFile.year,
-        month: props.fikenFile.month,
-        rows: props.fikenFile.rows.length,
-        generated: isGenerated(),
-      });
-    }
-  });
+  createEffect(
+    () => hasUnexpectedSaldo(),
+    (unexpectedSaldo) => {
+      if (unexpectedSaldo) {
+        umami.track('Unexpected saldo', {
+          year: props.fikenFile.year,
+          month: props.fikenFile.month,
+          rows: props.fikenFile.rows.length,
+          generated: isGenerated(),
+        });
+      }
+    },
+  );
 
   const onDownloadClick = async () => {
     umami.track('Download single', {
@@ -96,14 +116,14 @@ export const FikenFile: VoidComponent<FikenSectionProps> = (props) => {
         <div class="flex gap-2">
           <Show when={downloadRecord()}>
             {(record) => {
-              const date = formatDate(new Date(record().downloadedAt), 'd. MMM yyyy HH:mm', { locale: nb });
+              const date = () => formatDate(new Date(record().downloadedAt), 'd. MMM yyyy HH:mm', { locale: nb });
 
               return (
                 <span
                   class={`flex items-center gap-x-1 text-sm ${hasChanged() ? 'text-warning-600' : 'text-success-600'}`}
                 >
                   {hasChanged() ? <UpdateIcon /> : <CheckIcon />}
-                  {hasChanged() ? `Endret siden ${date}` : `Lastet ned ${date}`}
+                  {hasChanged() ? `Endret siden ${date()}` : `Lastet ned ${date()}`}
                 </span>
               );
             }}
@@ -122,12 +142,15 @@ export const FikenFile: VoidComponent<FikenSectionProps> = (props) => {
             </ModalButton>
           </Show>
 
-          <Show when={props.onRemove}>
-            {(_onRemove) => (
-              <Button onClick={_onRemove()} variant={ButtonVariant.ERROR} size={ButtonSize.SMALL} icon={<DeleteIcon />}>
-                Slett
-              </Button>
-            )}
+          <Show when={props.onRemove !== undefined}>
+            <Button
+              onClick={() => props.onRemove?.()}
+              variant={ButtonVariant.ERROR}
+              size={ButtonSize.SMALL}
+              icon={<DeleteIcon />}
+            >
+              Slett
+            </Button>
           </Show>
           <Show when={hasUnexpectedSaldo()}>
             <ModalButton
@@ -185,9 +208,9 @@ export const FikenFile: VoidComponent<FikenSectionProps> = (props) => {
       </header>
 
       <Table headers={FIKEN_TABLE_HEADERS} showLineNumbers rowCount={props.fikenFile.rows.length}>
-        <Index each={props.fikenFile.rows}>
+        <For each={props.fikenFile.rows} keyed={false}>
           {(line, lineNumber) => <FikenRow line={line} lineNumber={lineNumber} />}
-        </Index>
+        </For>
       </Table>
     </Section>
   );

@@ -14,7 +14,8 @@ import DeleteAllIcon from '~icons/mdi/delete-sweep';
 export const App: VoidComponent = () => {
   const [csvFileList, setCsvFileList] = createSignal<CsvFile[]>([]);
 
-  const removeFile = (fileName: string) => setCsvFileList(csvFileList().filter((file) => file.fileName !== fileName));
+  const removeFile = (fileName: string) =>
+    setCsvFileList((files) => files.filter((file) => file.fileName !== fileName));
 
   const addFiles = (files: CsvFile[]) => {
     const previousFileList = csvFileList();

@@ -1,4 +1,4 @@
-import { type Accessor, Index, type VoidComponent } from 'solid-js';
+import { type Accessor, For, type VoidComponent } from 'solid-js';
 
 interface Props {
   line: Accessor<string[]>;
@@ -8,6 +8,8 @@ interface Props {
 export const NordnetRow: VoidComponent<Props> = (props) => (
   <tr class="odd:bg-table-odd-row even:bg-table-even-row hover:bg-table-hover-row">
     <td class="p-2 whitespace-nowrap">{props.lineNumber + 1}</td>
-    <Index each={props.line()}>{(cell) => <td class="p-2 whitespace-nowrap">{cell()}</td>}</Index>
+    <For each={props.line()} keyed={false}>
+      {(cell) => <td class="p-2 whitespace-nowrap">{cell()}</td>}
+    </For>
   </tr>
 );

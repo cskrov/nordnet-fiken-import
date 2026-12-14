@@ -1,12 +1,5 @@
-import {
-  type Accessor,
-  createEffect,
-  createSignal,
-  type FlowComponent,
-  type JSX,
-  mergeProps,
-  onCleanup,
-} from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { type Accessor, createEffect, createSignal, type FlowComponent, merge, onSettled } from 'solid-js';
 import { ModalFooter } from '@/components/Modal/ModalFooter';
 import { ModalHeading } from '@/components/Modal/ModalHeading';
 import { ModalVariant } from '@/components/Modal/types';
@@ -19,17 +12,20 @@ interface Props {
 }
 
 export const Modal: FlowComponent<Props> = (rawProps) => {
-  const props = mergeProps({ variant: ModalVariant.PRIMARY }, rawProps);
+  const props = merge({ variant: ModalVariant.PRIMARY }, rawProps);
 
   let dialogRef: HTMLDialogElement;
 
-  createEffect(() => {
-    if (props.isOpen()) {
-      dialogRef.showModal();
-    } else {
-      dialogRef.close();
-    }
-  });
+  createEffect(
+    () => props.isOpen(),
+    (isOpen) => {
+      if (isOpen) {
+        dialogRef.showModal();
+      } else {
+        dialogRef.close();
+      }
+    },
+  );
 
   const closeModal = () => {
     dialogRef.close();
@@ -63,16 +59,16 @@ export const Modal: FlowComponent<Props> = (rawProps) => {
     }
   };
 
-  createEffect(() => {
+  onSettled(() => {
     window.addEventListener('click', onClick);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('mousedown', onMouseDown);
 
-    onCleanup(() => {
+    return () => {
       window.removeEventListener('click', onClick);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('mousedown', onMouseDown);
-    });
+    };
   });
 
   return (

@@ -124,10 +124,27 @@ export const markAllAsDownloaded = async (fikenFiles: FikenFileData[]): Promise<
   await Promise.all(fikenFiles.map((fikenFile) => markAsDownloaded(fikenFile, downloadedAt)));
 };
 
-export const computeContentHash = async (fikenFile: FikenFileData): Promise<string | null> => {
+const computeContentHash = (fikenFile: FikenFileData): Promise<string | null> =>
+  hashContent(serializeContent(fikenFile));
+
+/**
+ * Serializes the file content synchronously, so that reactive reads (like edited account numbers) can be tracked.
+ */
+export const serializeContent = (fikenFile: FikenFileData): string | null => {
   try {
-    const csv = toFikenCsv(fikenFile.rows);
-    return await hashString(serializeFikenCsv(csv));
+    return serializeFikenCsv(toFikenCsv(fikenFile.rows));
+  } catch {
+    return null;
+  }
+};
+
+export const hashContent = async (content: string | null): Promise<string | null> => {
+  if (content === null) {
+    return null;
+  }
+
+  try {
+    return await hashString(content);
   } catch {
     return null;
   }

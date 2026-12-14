@@ -1,14 +1,6 @@
+import type { JSX } from '@solidjs/web';
 import { format } from 'date-fns';
-import {
-  type Accessor,
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  type JSX,
-  Show,
-  type VoidComponent,
-} from 'solid-js';
+import { type Accessor, createEffect, createMemo, createSignal, For, Show, type VoidComponent } from 'solid-js';
 import { Button, ButtonSize, ButtonVariant } from '@/components/Button';
 import { FikenSection } from '@/components/Fiken/FikenSection';
 import { Heading, HeadingSize } from '@/components/Heading';
@@ -45,42 +37,43 @@ export const AccountSections: VoidComponent<AccountSectionsProps> = (props) => {
 
   const initializedAccounts = new Set<string>();
 
-  createEffect(() => {
-    const groups = accountGroups();
+  createEffect(
+    () => accountGroups(),
+    (groups) => {
+      if (groups.length > 0) {
+        const allLines = groups.flatMap(([, lines]) => lines);
+        const dates = allLines.map((line) => line.bokførtDato.getTime());
 
-    if (groups.length > 0) {
-      const allLines = groups.flatMap(([, lines]) => lines);
-      const dates = allLines.map((line) => line.bokførtDato.getTime());
-
-      umami.track('Accounts detected', {
-        accountCount: groups.length,
-        earliestDate: format(new Date(Math.min(...dates)), 'yyyy-MM-dd'),
-        latestDate: format(new Date(Math.max(...dates)), 'yyyy-MM-dd'),
-      });
-
-      for (const [accountNumber, lines] of groups) {
-        const savedName = getAccountName(accountNumber);
-        const accountDates = lines.map((line) => line.bokførtDato.getTime());
-        const detectedName = ACCOUNT_TYPE_NAMES[detectAccountType(lines)];
-
-        if (savedName === null && !initializedAccounts.has(accountNumber)) {
-          setAccountName(accountNumber, detectedName);
-        }
-
-        initializedAccounts.add(accountNumber);
-
-        const effectiveName = savedName ?? detectedName;
-
-        umami.track('Account loaded', {
-          rowCount: lines.length,
-          name: effectiveName,
-          nameLength: effectiveName.length,
-          earliestDate: format(new Date(Math.min(...accountDates)), 'yyyy-MM-dd'),
-          latestDate: format(new Date(Math.max(...accountDates)), 'yyyy-MM-dd'),
+        umami.track('Accounts detected', {
+          accountCount: groups.length,
+          earliestDate: format(new Date(Math.min(...dates)), 'yyyy-MM-dd'),
+          latestDate: format(new Date(Math.max(...dates)), 'yyyy-MM-dd'),
         });
+
+        for (const [accountNumber, lines] of groups) {
+          const savedName = getAccountName(accountNumber);
+          const accountDates = lines.map((line) => line.bokførtDato.getTime());
+          const detectedName = ACCOUNT_TYPE_NAMES[detectAccountType(lines)];
+
+          if (savedName === null && !initializedAccounts.has(accountNumber)) {
+            setAccountName(accountNumber, detectedName);
+          }
+
+          initializedAccounts.add(accountNumber);
+
+          const effectiveName = savedName ?? detectedName;
+
+          umami.track('Account loaded', {
+            rowCount: lines.length,
+            name: effectiveName,
+            nameLength: effectiveName.length,
+            earliestDate: format(new Date(Math.min(...accountDates)), 'yyyy-MM-dd'),
+            latestDate: format(new Date(Math.max(...accountDates)), 'yyyy-MM-dd'),
+          });
+        }
       }
-    }
-  });
+    },
+  );
 
   return (
     <Show when={accountGroups().length > 0}>
@@ -152,7 +145,7 @@ interface AccountHeadingProps {
 const UNICODE_WHITESPACE = /\p{Z}+/gu;
 
 const AccountHeading: VoidComponent<AccountHeadingProps> = (props) => {
-  const [name, setName] = createSignal(props.initialName);
+  const [name, setName] = createSignal(() => props.initialName);
   const [editing, setEditing] = createSignal(false);
   let inputRef: HTMLInputElement | undefined;
 
@@ -184,7 +177,7 @@ const AccountHeading: VoidComponent<AccountHeadingProps> = (props) => {
     }
   };
 
-  const dataListId = `suggestions-${props.accountNumber}`;
+  const dataListId = () => `suggestions-${props.accountNumber}`;
 
   return (
     <div
@@ -223,10 +216,10 @@ const AccountHeading: VoidComponent<AccountHeadingProps> = (props) => {
             placeholder="Navn"
             value={name()}
             onKeyDown={onKeyDown}
-            list={dataListId}
+            list={dataListId()}
             class="bg-transparent border-0 border-b border-surface-400 focus:border-primary-500 outline-none text-base font-bold text-text-default px-1 h-6"
           />
-          <datalist id={dataListId}>
+          <datalist id={dataListId()}>
             <For each={ACCOUNT_TYPES}>{(type) => <option value={ACCOUNT_TYPE_NAMES[type]} />}</For>
           </datalist>
 

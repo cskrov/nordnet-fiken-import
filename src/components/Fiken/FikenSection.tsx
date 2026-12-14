@@ -36,18 +36,21 @@ export const FikenSection: VoidComponent<FikenFilesProps> = (props) => {
   const firstLine: Accessor<FikenLine | undefined> = () =>
     minByDate([...generatedFikenLines(), ...convertedFikenLines()]);
 
-  const prependGeneratedFikenLine = (newLine: FikenLine) => setGeneratedFikenLines([newLine, ...generatedFikenLines()]);
-  const appendGeneratedFikenLine = (newLine: FikenLine) => setGeneratedFikenLines([...generatedFikenLines(), newLine]);
+  const prependGeneratedFikenLine = (newLine: FikenLine) => setGeneratedFikenLines((lines) => [newLine, ...lines]);
+  const appendGeneratedFikenLine = (newLine: FikenLine) => setGeneratedFikenLines((lines) => [...lines, newLine]);
 
   const removeGeneratedFikenLines = (lines: FikenLine[]) =>
-    setGeneratedFikenLines(generatedFikenLines().filter((l) => !lines.includes(l)));
+    setGeneratedFikenLines((generated) => generated.filter((l) => !lines.includes(l)));
 
   // If there are no converted lines, remove all generated lines.
-  createEffect(() => {
-    if (convertedFikenLines().length === 0) {
-      setGeneratedFikenLines([]);
-    }
-  });
+  createEffect(
+    () => convertedFikenLines().length === 0,
+    (isEmpty) => {
+      if (isEmpty) {
+        setGeneratedFikenLines([]);
+      }
+    },
+  );
 
   return (
     <Show when={firstLine()}>

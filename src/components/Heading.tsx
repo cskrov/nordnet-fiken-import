@@ -1,5 +1,5 @@
-import { type FlowComponent, mergeProps } from 'solid-js';
-import type { JSX } from 'solid-js/jsx-runtime';
+import { Dynamic, type JSX } from '@solidjs/web';
+import { type FlowComponent, merge } from 'solid-js';
 import { twMerge } from 'tailwind-merge';
 
 export enum HeadingSize {
@@ -23,25 +23,28 @@ interface Props {
 const BASE_CLASSES = 'flex flex-row items-center gap-x-1 font-bold';
 
 export const Heading: FlowComponent<Props> = (rawProps) => {
-  const props = mergeProps({ size: HeadingSize.MEDIUM, spacing: false, centered: false }, rawProps);
+  const props = merge({ size: HeadingSize.MEDIUM, spacing: false, centered: false }, rawProps);
 
-  const variantClasses = `${BASE_CLASSES} ${props.centered ? 'justify-center' : 'justify-start'} ${FONT_SIZE[props.size]} ${props.spacing ? 'mb-4' : ''}`;
-  const headingClasses = twMerge(variantClasses, props.class);
+  const headingClasses = () =>
+    twMerge(
+      `${BASE_CLASSES} ${props.centered ? 'justify-center' : 'justify-start'} ${FONT_SIZE[props.size]} ${props.spacing ? 'mb-4' : ''}`,
+      props.class,
+    );
 
-  switch (props.level) {
-    case 1:
-      return <h1 class={headingClasses}>{props.children}</h1>;
-    case 2:
-      return <h2 class={headingClasses}>{props.children}</h2>;
-    case 3:
-      return <h3 class={headingClasses}>{props.children}</h3>;
-    case 4:
-      return <h4 class={headingClasses}>{props.children}</h4>;
-    case 5:
-      return <h5 class={headingClasses}>{props.children}</h5>;
-    case 6:
-      return <h6 class={headingClasses}>{props.children}</h6>;
-  }
+  return (
+    <Dynamic component={HEADING_TAG[props.level]} class={headingClasses()}>
+      {props.children}
+    </Dynamic>
+  );
+};
+
+const HEADING_TAG: Record<HeadingLevel, 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'> = {
+  1: 'h1',
+  2: 'h2',
+  3: 'h3',
+  4: 'h4',
+  5: 'h5',
+  6: 'h6',
 };
 
 const FONT_SIZE: Record<HeadingSize, string> = {

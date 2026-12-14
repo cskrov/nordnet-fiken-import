@@ -1,4 +1,4 @@
-import { onCleanup, type VoidComponent } from 'solid-js';
+import { onSettled, type VoidComponent } from 'solid-js';
 import { Button, ButtonVariant } from '@/components/Button';
 import { type CsvFile, parseCsvFiles } from '@/lib/csv';
 import UploadMultipleIcon from '~icons/mdi/upload-multiple';
@@ -27,10 +27,12 @@ export const UploadButton: VoidComponent<Props> = (props) => {
     }
   };
 
-  inputElement.addEventListener('change', onChangeHandler);
+  onSettled(() => {
+    inputElement.addEventListener('change', onChangeHandler);
 
-  onCleanup(() => {
-    inputElement.removeEventListener('change', onChangeHandler);
+    return () => {
+      inputElement.removeEventListener('change', onChangeHandler);
+    };
   });
 
   return (

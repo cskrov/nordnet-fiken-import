@@ -1,13 +1,5 @@
-import {
-  createSignal,
-  type FlowComponent,
-  Index,
-  type JSX,
-  mergeProps,
-  Show,
-  splitProps,
-  type VoidComponent,
-} from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, type FlowComponent, For, omit, Show, type VoidComponent } from 'solid-js';
 import { twMerge } from 'tailwind-merge';
 import { Heading, HeadingSize } from '@/components/Heading';
 import { NordnetRow } from '@/components/Nordnet/NordnetRow';
@@ -45,7 +37,9 @@ export const NordnetSection: VoidComponent<Props> = (props) => {
       <Show when={isOpen()}>
         <Show when={props.data.rows.length !== 0} fallback={<NoTransactions />}>
           <Table headers={props.data.headers} rowCount={props.data.rows.length} showLineNumbers>
-            <Index each={props.data.rows}>{(line, index) => <NordnetRow line={line} lineNumber={index} />}</Index>
+            <For each={props.data.rows} keyed={false}>
+              {(line, index) => <NordnetRow line={line} lineNumber={index} />}
+            </For>
           </Table>
         </Show>
       </Show>
@@ -63,17 +57,16 @@ interface HeadingButtonProps extends Omit<JSX.ButtonHTMLAttributes<HTMLButtonEle
   class?: string;
 }
 
-const HeadingButton: FlowComponent<HeadingButtonProps> = (allProps) => {
-  const [props, rest] = splitProps(allProps, ['children', 'class', 'type']);
-  const merged = mergeProps({ type: 'button' as const }, props);
+const HeadingButton: FlowComponent<HeadingButtonProps> = (props) => {
+  const rest = omit(props, 'children', 'class', 'type');
 
   return (
     <button
       {...rest}
-      type={merged.type}
-      class={twMerge('flex items-center justify-start gap-x-1 cursor-pointer', merged.class)}
+      type={props.type === undefined ? 'button' : props.type}
+      class={twMerge('flex items-center justify-start gap-x-1 cursor-pointer', props.class)}
     >
-      {merged.children}
+      {props.children}
     </button>
   );
 };

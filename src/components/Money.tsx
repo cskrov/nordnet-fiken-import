@@ -1,4 +1,4 @@
-import { type Component, mergeProps } from 'solid-js';
+import { type Component, merge } from 'solid-js';
 import { Money, prettyFormatMoney, Sign } from '@/lib/money';
 
 interface Props {
@@ -7,7 +7,7 @@ interface Props {
 }
 
 export const DisplayMoney: Component<Props> = (rawProps) => {
-  const props = mergeProps({ reversed: false }, rawProps);
+  const props = merge({ reversed: false }, rawProps);
 
   return <span class={COLOR[Money.sign(props.children, props.reversed)]}>{prettyFormatMoney(props.children)}</span>;
 };

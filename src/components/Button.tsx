@@ -1,4 +1,5 @@
-import { type JSX, mergeProps, type ParentComponent } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { merge, type ParentComponent } from 'solid-js';
 
 export enum ButtonVariant {
   PRIMARY = 0,
@@ -27,7 +28,7 @@ const BASE_CLASSES =
   'flex items-center flex-row rounded-lg border-none text-center text-decoration-none cursor-pointer gap-x-1';
 
 export const Button: ParentComponent<ButtonProps> = (rawProps) => {
-  const props = mergeProps({ variant: ButtonVariant.PRIMARY, size: ButtonSize.MEDIUM, spacing: false }, rawProps);
+  const props = merge({ variant: ButtonVariant.PRIMARY, size: ButtonSize.MEDIUM, spacing: false }, rawProps);
 
   return (
     <button

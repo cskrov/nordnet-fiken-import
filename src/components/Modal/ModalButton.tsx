@@ -1,4 +1,5 @@
-import { createSignal, type FlowComponent, type JSX, mergeProps } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { createSignal, type FlowComponent, merge } from 'solid-js';
 import { Button, type ButtonProps, ButtonVariant } from '@/components/Button';
 import { Modal } from '@/components/Modal/Modal';
 import { ModalVariant } from '@/components/Modal/types';
@@ -11,9 +12,9 @@ interface Props extends ButtonProps {
 }
 
 export const ModalButton: FlowComponent<Props> = (rawProps) => {
-  const props = mergeProps({ variant: ButtonVariant.PRIMARY, defaultOpen: false }, rawProps);
+  const props = merge({ variant: ButtonVariant.PRIMARY, defaultOpen: false }, rawProps);
 
-  const [isOpen, setIsOpen] = createSignal(props.defaultOpen);
+  const [isOpen, setIsOpen] = createSignal(() => props.defaultOpen);
 
   const close = () => {
     setIsOpen(false);
