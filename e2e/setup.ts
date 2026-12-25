@@ -15,6 +15,11 @@ export enum Fixture {
   SPAREKONTO = 'sparekonto.csv',
   /** Account 47586930, with an unknown transaction type and missing February transactions. */
   UKJENT_TYPE_OG_HULL = 'ukjent-type-og-hull.csv',
+  /**
+   * Account 56473829, December 2024 and February 2025. The deposit and the withdrawal have no account number, one text
+   * has a semicolon, and the last day has two transactions.
+   */
+  ÅRSSKIFTE = 'arsskifte.csv',
   /** A Nordnet export where the amount on line 3 is missing. */
   UGYLDIG_BELØP = 'ugyldig-belop.csv',
   /** Not a Nordnet export. */

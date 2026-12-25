@@ -1,0 +1,5 @@
+Id	Bokføringsdag	Handelsdag	Oppgjørsdag	Portefølje	Transaksjonstype	Verdipapir	ISIN	Antall	Kurs	Rente	Totale Avgifter	Valuta	Beløp	Valuta	Kjøpsverdi	Valuta	Resultat	Valuta	Totalt antall	Saldo	Vekslingskurs	Transaksjonstekst	Makuleringsdato	Sluttseddelnummer	Verifikationsnummer	Kurtasje	Valuta	Valutakurs	Innledende rente
+4000000004	2025-02-28	2025-02-28	2025-02-28	56473829	KREDITRENTE								12,5							912,5		Kreditrente februar							
+4000000003	2025-02-28	2025-02-28	2025-02-28	56473829	UTTAK INTERNET								-100							900		Uttak							
+4000000002	2024-12-12	2024-12-12	2024-12-12	56473829	BYTTE INNLEGG VP								0							1000		Bytte; fond A til fond B							
+4000000001	2024-12-10	2024-12-10	2024-12-10	56473829	INNSKUDD								1000							1000		Innskudd							

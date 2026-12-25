@@ -15,6 +15,7 @@ import {
 const AF = '18273645';
 const SPK = '29384756';
 const OTHER = '47586930';
+const NEW_YEAR = '56473829';
 
 const afFileName = (month: string) => `nordnet-aksje-_og_fondskonto-${AF}-2025-${month}.fiken.csv`;
 
@@ -243,6 +244,72 @@ test('warns about unknown transaction types and unexpected saldo', async ({ page
   await expect(dialog).toContainText('Én linje har ukjent transaksjonstype: «TILDELING INNLEGG RE».');
   await dialog.getByRole('button', { name: 'Lukk' }).click();
   await expect(dialog).toBeHidden();
+});
+
+test('exports across a year boundary, in date order and with every column intact', async ({ page }) => {
+  expectConsoleError('2 linjer mangler kontonummer.');
+  expectConsoleError('Én linje mangler kontonummer.');
+  expectConsoleError('Én linje har kontonummer som inneholder semikolon eller linjeskift.');
+  await page.goto('/');
+  await uploadFiles(page, Fixture.ÅRSSKIFTE);
+
+  const account = getAccount(page, NEW_YEAR);
+  const fileName = (yearMonth: string) => `nordnet-sparekonto-${NEW_YEAR}-${yearMonth}.fiken.csv`;
+  expect(await getFikenFileNames(account)).toEqual(['2024-12', '2025-01', '2025-02'].map(fileName));
+
+  await account.getByRole('button', { name: 'Generer saldo for mars 2025' }).click();
+  await expect(getFikenFile(account, fileName('2025-03'))).toBeVisible();
+
+  const downloadAll = account.getByRole('button', { name: 'Last ned alle i én fil' });
+  const dialog = page.getByRole('dialog');
+  const expectRefused = async (message: string) => {
+    await downloadAll.click();
+    await expect(dialog).toContainText(message);
+    await dialog.getByRole('button', { name: 'Lukk' }).click();
+    await expect(dialog).toBeHidden();
+  };
+
+  const depositInput = getFikenFile(account, fileName('2024-12')).locator('tbody input');
+  const withdrawalInput = getFikenFile(account, fileName('2025-02')).locator('tbody input');
+
+  await expectRefused('2 linjer mangler kontonummer.');
+
+  // Spaces around the account number are removed, and spaces alone are not an account number.
+  await depositInput.pressSequentially(' 11112233334 ');
+  await withdrawalInput.fill('   ');
+  await expectRefused('Én linje mangler kontonummer.');
+
+  await withdrawalInput.fill('1234;5678');
+  await expectRefused('Én linje har kontonummer som inneholder semikolon eller linjeskift.');
+
+  await withdrawalInput.fill('55556677778 ');
+
+  const { fileName: combinedFileName, content } = await download(downloadAll);
+
+  expect(combinedFileName).toBe(fileName('2024-12_2025-03'));
+  expect(content).toBe(
+    fikenCsv(
+      // biome-ignore format: CSV rows are easier to read on one line.
+      ['2024-12-10', '11112233334', NEW_YEAR, 'Innskudd fra konto 11112233334', '', '0,00', '0,00', '1000,00', '1000,00', '4000000001'],
+      // biome-ignore format: CSV rows are easier to read on one line.
+      ['2024-12-12', NEW_YEAR, NEW_YEAR, 'Bytte, fond A til fond B', '', '1000,00', '0,00', '0,00', '1000,00', '4000000002'],
+      // biome-ignore format: CSV rows are easier to read on one line.
+      ['2024-12-31', NEW_YEAR, NEW_YEAR, 'Saldo', '', '1000,00', '0,00', '0,00', '1000,00', 'generert-saldo-2024-12'],
+      // biome-ignore format: CSV rows are easier to read on one line.
+      ['2025-01-31', NEW_YEAR, NEW_YEAR, 'Saldo', '', '1000,00', '0,00', '0,00', '1000,00', 'generert-saldo-2025-01'],
+      // biome-ignore format: CSV rows are easier to read on one line.
+      ['2025-02-28', NEW_YEAR, '55556677778', 'Uttak til konto 55556677778', '', '1000,00', '100,00', '0,00', '900,00', '4000000003'],
+      ['2025-02-28', '', NEW_YEAR, 'Kreditrente', '', '900,00', '0,00', '12,50', '912,50', '4000000004'],
+      ['2025-03-31', NEW_YEAR, NEW_YEAR, 'Saldo', '', '912,50', '0,00', '0,00', '912,50', 'generert-saldo-2025-03'],
+    ),
+  );
+
+  // The remembered account numbers give the same content, so nothing has changed since the download.
+  await page.reload();
+  await uploadFiles(page, Fixture.ÅRSSKIFTE);
+  await expect(getAccount(page, NEW_YEAR).locator('section > header span.text-sm')).toHaveText(
+    Array.from({ length: 3 }, () => 'Lastet ned 15. jan. 2026 12:00'),
+  );
 });
 
 test('shows an error if the conversion fails, and recovers when the files change', async ({ page }) => {
