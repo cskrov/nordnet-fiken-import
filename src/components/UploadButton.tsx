@@ -24,6 +24,9 @@ export const UploadButton: VoidComponent<Props> = (props) => {
       } catch (error) {
         umami.track('File parse error', { source: 'upload', error: String(error) });
       }
+
+      // The browser only fires the change event when the selection changes, so clear it to allow the same file again.
+      inputElement.value = '';
     }
   };
 
