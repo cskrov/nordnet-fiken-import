@@ -16,6 +16,7 @@ const AF = '18273645';
 const SPK = '29384756';
 const OTHER = '47586930';
 const NEW_YEAR = '56473829';
+const LATE = '74859607';
 
 const afFileName = (month: string) => `nordnet-aksje-_og_fondskonto-${AF}-2025-${month}.fiken.csv`;
 
@@ -377,4 +378,30 @@ test('keeps spaces in an account number while typing, and trims it afterwards', 
 
   await input.blur();
   await expect(input).toHaveValue('1234 6');
+});
+
+test('closes each month once when a transaction is booked in a later month', async ({ page }) => {
+  await page.goto('/');
+  await uploadFiles(page, Fixture.SENT_BOKFØRT);
+
+  const account = getAccount(page, LATE);
+  const fileName = (yearMonth: string) => `nordnet-aksje-_og_fondskonto-${LATE}-${yearMonth}.fiken.csv`;
+  expect(await getFikenFileNames(account)).toEqual(['2024-12', '2025-01'].map(fileName));
+
+  const { content } = await download(account.getByRole('button', { name: 'Last ned alle i én fil' }));
+
+  // The dividend belongs to December, but its saldo includes the fee from January. The closing saldo does not.
+  expect(content).toBe(
+    fikenCsv(
+      // biome-ignore format: CSV rows are easier to read on one line.
+      ['2024-12-10', '12345678903', LATE, 'Innskudd fra konto 12345678903', '', '0,00', '0,00', '1000,00', '1000,00', '6000000001'],
+      // biome-ignore format: CSV rows are easier to read on one line.
+      ['2024-12-30', '', LATE, 'Utbytte fra Equinor (NO0010096985)', 'NO0010096985', '980,00', '0,00', '50,00', '1030,00', '6000000003'],
+      ['2024-12-31', LATE, LATE, 'Saldo', '', '1050,00', '0,00', '0,00', '1050,00', 'generert-saldo-2024-12'],
+      ['2025-01-02', LATE, '', 'Plattformavgift desember', '', '1000,00', '20,00', '0,00', '980,00', '6000000002'],
+      // biome-ignore format: CSV rows are easier to read on one line.
+      ['2025-01-15', LATE, LATE, 'Kjøp av Equinor (NO0010096985)', 'NO0010096985', '1030,00', '500,00', '0,00', '530,00', '6000000004'],
+      ['2025-01-31', LATE, LATE, 'Saldo', '', '530,00', '0,00', '0,00', '530,00', 'generert-saldo-2025-01'],
+    ),
+  );
 });

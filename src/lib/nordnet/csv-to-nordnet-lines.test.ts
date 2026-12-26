@@ -227,7 +227,7 @@ describe('fixNordnetLines per account', () => {
 });
 
 describe('fixNordnetLines month-end saldo lines', () => {
-  const makeLineOn = (id: string, year: number, month: number, day: number, saldo: bigint): NordnetLine =>
+  const makeLineOn = (id: string, year: number, month: number, day: number, saldo: bigint, beløp = 0n): NordnetLine =>
     makeNordnetLine({
       id,
       portefølje: 'A',
@@ -236,7 +236,7 @@ describe('fixNordnetLines month-end saldo lines', () => {
       oppgjørsDato: new Date(year, month - 1, day),
       month,
       year,
-      beløp: 0n,
+      beløp,
       saldo,
     });
 
@@ -291,5 +291,60 @@ describe('fixNordnetLines month-end saldo lines', () => {
 
     expect(generatedIds(fixed)).toEqual(['generert-saldo-2025-01']);
     expect(generated.map((l) => [l.year, l.month])).toEqual([[2025, 1]]);
+  });
+
+  describe('with transactions booked after later months have started', () => {
+    // Nordnet ids and saldos follow the booking order, but the lines belong to the month they were traded.
+    const lines = [
+      makeLineOn('1', 2024, 12, 28, 110n, 10n),
+      makeLineOn('2', 2025, 1, 2, 115n, 5n),
+      makeLineOn('3', 2024, 12, 30, 135n, 20n),
+      makeLineOn('4', 2025, 1, 5, 175n, 40n),
+    ];
+
+    it('should close each month once, and keep the lines of each month together', () => {
+      expect(fixNordnetLines(lines).map((l) => l.id)).toEqual([
+        '1',
+        '3',
+        'generert-saldo-2024-12',
+        '2',
+        '4',
+        'generert-saldo-2025-01',
+      ]);
+    });
+
+    it('should leave amounts from later months out of the closing saldo', () => {
+      const closing = fixNordnetLines(lines).filter((l) => l.generated);
+
+      // 100 + 10 + 20 in December, then 5 + 40 in January.
+      expect(closing.map((l) => l.saldo)).toEqual([130n, 175n]);
+      expect(closing.every((l) => !l.unexpectedSaldo)).toBe(true);
+    });
+
+    it('should close the latest month when the last line belongs to an earlier month', () => {
+      const closing = fixNordnetLines(lines.slice(0, 3)).filter((l) => l.generated);
+
+      expect(closing.map((l) => [l.id, l.saldo])).toEqual([
+        ['generert-saldo-2024-12', 130n],
+        ['generert-saldo-2025-01', 135n],
+      ]);
+    });
+
+    it('should close a month ending with a late line on its last day, since that saldo includes later months', () => {
+      const fixed = fixNordnetLines([
+        makeLineOn('1', 2024, 12, 28, 110n, 10n),
+        makeLineOn('2', 2025, 1, 2, 115n, 5n),
+        makeLineOn('3', 2024, 12, 31, 135n, 20n),
+        makeLineOn('4', 2025, 1, 31, 175n, 40n),
+      ]);
+
+      expect(fixed.map((l) => [l.id, l.saldo])).toEqual([
+        ['1', 110n],
+        ['3', 135n],
+        ['generert-saldo-2024-12', 130n],
+        ['2', 115n],
+        ['4', 175n],
+      ]);
+    });
   });
 });

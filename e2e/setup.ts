@@ -26,6 +26,8 @@ export enum Fixture {
   IKKE_NORDNET = 'ikke-nordnet.csv',
   /** Zero bytes. */
   TOM = 'tom.csv',
+  /** Account 74859607. A dividend from 30 December 2024 is booked after a fee on 2 January 2025. */
+  SENT_BOKFØRT = 'sent-bokfort.csv',
 }
 
 const fixturePath = (fixture: Fixture): string => join(FIXTURES_DIR, fixture);

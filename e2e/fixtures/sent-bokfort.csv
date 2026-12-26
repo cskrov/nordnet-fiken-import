@@ -1,0 +1,5 @@
+Id	Bokføringsdag	Handelsdag	Oppgjørsdag	Portefølje	Transaksjonstype	Verdipapir	ISIN	Antall	Kurs	Rente	Totale Avgifter	Valuta	Beløp	Valuta	Kjøpsverdi	Valuta	Resultat	Valuta	Totalt antall	Saldo	Vekslingskurs	Transaksjonstekst	Makuleringsdato	Sluttseddelnummer	Verifikationsnummer	Kurtasje	Valuta	Valutakurs	Innledende rente
+6000000004	2025-01-15	2025-01-15	2025-01-15	74859607	KJØPT	Equinor	NO0010096985						-500							530									
+6000000003	2025-01-08	2024-12-30	2025-01-08	74859607	UTBYTTE	Equinor	NO0010096985						50							1030		UTBYTTE EQNR 1 NOK/AKSJE							
+6000000002	2025-01-02	2025-01-02	2025-01-02	74859607	PLATTFORMAVGIFT								-20							980		Plattformavgift desember							
+6000000001	2024-12-10	2024-12-10	2024-12-10	74859607	INNSKUDD								1000							1000		Fra konto 12345678903							

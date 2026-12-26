@@ -1,4 +1,4 @@
-import { addMonths, endOfMonth, isLastDayOfMonth, isSameMonth, parse } from 'date-fns';
+import { endOfMonth, isLastDayOfMonth, isSameMonth, parse } from 'date-fns';
 import type { CsvFile } from '@/lib/csv';
 import { parseMoney } from '@/lib/money';
 import { isNordnetType, type NordnetLine, NordnetType } from '@/lib/nordnet/types';
@@ -126,88 +126,112 @@ const deduplicateNordnetLines = (nordnetLines: NordnetLine[]): NordnetLine[] => 
 const sortNordnetLines = (nordnetLines: NordnetLine[]): NordnetLine[] =>
   nordnetLines.toSorted((a, b) => a.id.length - b.id.length || a.id.localeCompare(b.id));
 
+/**
+ * Groups the lines by month, and makes sure that each month ends with its closing saldo on the last day.
+ *
+ * Expects lines sorted by id, which is the order they were booked. A line belongs to the month it was traded, so it can
+ * be booked after lines from later months. Dividends, for example, are booked weeks after they are traded.
+ */
 const generateMissingLines = (nordnetLines: NordnetLine[]): NordnetLine[] => {
-  const now = new Date();
+  const linesByMonth = Map.groupBy(nordnetLines, toMonthIndex);
+  const unexpectedSaldoMonths = getMonthsWithUnexpectedSaldo(nordnetLines);
 
-  return nordnetLines.flatMap((line, index) => {
-    const nextLine = nordnetLines.at(index + 1);
+  const firstMonth = Math.min(...linesByMonth.keys());
+  const lastMonth = Math.max(...linesByMonth.keys());
 
-    if (nextLine === undefined) {
-      if (isSameMonth(line.handelsDato, now) || isLastDayOfMonth(line.handelsDato)) {
-        return line;
-      }
+  const result: NordnetLine[] = [];
 
-      return [
-        line,
-        {
-          bokførtDato: endOfMonth(line.handelsDato),
-          handelsDato: endOfMonth(line.handelsDato),
-          oppgjørsDato: endOfMonth(line.handelsDato),
-          portefølje: line.portefølje,
-          beløp: 0n,
-          saldo: line.saldo,
-          transaksjonstekst: 'Saldo',
-          transaksjonstype: NordnetType.SALDO,
-          id: `generert-saldo-${line.year}-${pad(line.month)}`,
-          verdipapir: null,
-          ISIN: '',
-          month: line.month,
-          year: line.year,
-          source: { fileName: null, rowNumber: -1 },
-          generated: true,
-          unexpectedSaldo: false,
-          unknownType: false,
-        } satisfies NordnetLine,
-      ];
-    }
+  for (let monthIndex = firstMonth; monthIndex <= lastMonth; monthIndex++) {
+    const lines = linesByMonth.get(monthIndex) ?? [];
 
-    const monthDiff = toMonthIndex(nextLine) - toMonthIndex(line);
+    result.push(...closeMonth(monthIndex, lines, nordnetLines, unexpectedSaldoMonths.has(monthIndex)));
+  }
 
-    // Lines are in the same month.
-    if (monthDiff === 0) {
-      return line;
-    }
-
-    const expectedSaldo = nextLine.saldo - nextLine.beløp;
-    const unexpectedSaldo = line.saldo !== expectedSaldo;
-
-    const start = isLastDayOfMonth(line.handelsDato) ? 1 : 0;
-
-    // Generate missing end of month lines.
-    const missingMonths: NordnetLine[] = [];
-
-    for (let i = start; i < monthDiff; i++) {
-      const endOfMissingMonth = endOfMonth(addMonths(line.handelsDato, i));
-      const month = endOfMissingMonth.getMonth() + 1;
-      const year = endOfMissingMonth.getFullYear();
-
-      missingMonths.push({
-        bokførtDato: endOfMissingMonth,
-        handelsDato: endOfMissingMonth,
-        oppgjørsDato: endOfMissingMonth,
-        portefølje: line.portefølje,
-        beløp: 0n,
-        saldo: line.saldo,
-        transaksjonstekst: 'Saldo',
-        transaksjonstype: NordnetType.SALDO,
-        id: `generert-saldo-${year}-${pad(month)}`,
-        verdipapir: null,
-        ISIN: null,
-        month,
-        year,
-        source: { fileName: null, rowNumber: -1 },
-        generated: true,
-        unexpectedSaldo,
-        unknownType: false,
-      });
-    }
-
-    // Add missing end of month lines.
-    return [line, ...missingMonths];
-  });
+  return result;
 };
 
-const toMonthIndex = ({ year, month }: NordnetLine): number => year * 12 + month;
+const closeMonth = (
+  monthIndex: number,
+  lines: NordnetLine[],
+  allLines: NordnetLine[],
+  unexpectedSaldo: boolean,
+): NordnetLine[] => {
+  const lastBookedIndex = allLines.findLastIndex((line) => toMonthIndex(line) <= monthIndex);
+  const lastBooked = allLines[lastBookedIndex];
+  const endOfThisMonth = toEndOfMonth(monthIndex);
+
+  if (lastBooked === undefined || isSameMonth(endOfThisMonth, new Date())) {
+    return lines;
+  }
+
+  // The saldo includes every line booked so far, so leave out those that belong to later months.
+  const saldo = allLines
+    .slice(0, lastBookedIndex)
+    .filter((line) => toMonthIndex(line) > monthIndex)
+    .reduce((sum, line) => sum - line.beløp, lastBooked.saldo);
+
+  const lastLine = lines.at(-1);
+
+  if (lastLine !== undefined && isLastDayOfMonth(lastLine.handelsDato) && lastLine.saldo === saldo) {
+    return lines;
+  }
+
+  const month = endOfThisMonth.getMonth() + 1;
+  const year = endOfThisMonth.getFullYear();
+
+  return [
+    ...lines,
+    {
+      bokførtDato: endOfThisMonth,
+      handelsDato: endOfThisMonth,
+      oppgjørsDato: endOfThisMonth,
+      portefølje: lastBooked.portefølje,
+      beløp: 0n,
+      saldo,
+      transaksjonstekst: 'Saldo',
+      transaksjonstype: NordnetType.SALDO,
+      id: `generert-saldo-${year}-${pad(month)}`,
+      verdipapir: null,
+      ISIN: null,
+      month,
+      year,
+      source: { fileName: null, rowNumber: -1 },
+      generated: true,
+      unexpectedSaldo,
+      unknownType: false,
+    },
+  ];
+};
+
+/**
+ * Finds the months where transactions may be missing, because the saldo does not add up with the next line booked in
+ * another month.
+ */
+const getMonthsWithUnexpectedSaldo = (nordnetLines: NordnetLine[]): Set<number> => {
+  const months = new Set<number>();
+
+  for (const [index, line] of nordnetLines.entries()) {
+    const nextLine = nordnetLines[index + 1];
+
+    if (nextLine === undefined || line.saldo === nextLine.saldo - nextLine.beløp) {
+      continue;
+    }
+
+    const lineMonth = toMonthIndex(line);
+    const nextLineMonth = toMonthIndex(nextLine);
+
+    for (let month = Math.min(lineMonth, nextLineMonth); month < Math.max(lineMonth, nextLineMonth); month++) {
+      months.add(month);
+    }
+  }
+
+  return months;
+};
+
+/** Counts months from January of year 0, so that months can be compared across years. */
+const toMonthIndex = ({ year, month }: NordnetLine): number => year * 12 + month - 1;
+
+const toEndOfMonth = (monthIndex: number): Date => endOfMonth(new Date(Math.floor(monthIndex / 12), monthIndex % 12));
 
 export const fixNordnetLines = (lines: NordnetLine[]): NordnetLine[] =>
   generateMissingLines(sortNordnetLines(deduplicateNordnetLines(lines)));
