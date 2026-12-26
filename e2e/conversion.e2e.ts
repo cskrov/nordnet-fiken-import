@@ -9,6 +9,7 @@ import {
   getFikenFileNames,
   getTableRows,
   test,
+  uploadEditedFile,
   uploadFiles,
 } from './setup';
 
@@ -18,6 +19,8 @@ const OTHER = '47586930';
 const NEW_YEAR = '56473829';
 const LATE = '74859607';
 const GAP = '83940516';
+
+const JANUARY_PURCHASE_LINE = /^1000000002.*\r\n/m;
 
 const afFileName = (month: string) => `nordnet-aksje-_og_fondskonto-${AF}-2025-${month}.fiken.csv`;
 
@@ -428,4 +431,26 @@ test('warns about unexpected saldo after a transaction on the last day of a mont
   const february = getFikenFile(account, `nordnet-sparekonto-${GAP}-2025-02.fiken.csv`);
   await expect(february).toBeVisible();
   await expect(february.getByRole('button', { name: 'Uventet saldo' })).toBeHidden();
+});
+
+test('warns about unexpected saldo when a transaction is missing within a month', async ({ page }) => {
+  expectConsoleError('En eller flere linjer har uventet saldo.');
+  await page.goto('/');
+  await uploadEditedFile(page, Fixture.AKSJEKONTO_JAN_JUN, (text) => text.replace(JANUARY_PURCHASE_LINE, ''));
+
+  const account = getAccount(page, AF);
+  const january = getFikenFile(account, afFileName('01'));
+  const dialog = page.getByRole('dialog');
+
+  // The deposit, one purchase, the fee and the generated saldo. The other purchase is missing.
+  await expect(january.locator('tbody tr')).toHaveCount(4);
+  await expect(account.getByRole('button', { name: 'Uventet saldo' })).toHaveCount(1);
+
+  await january.getByRole('button', { name: 'Uventet saldo' }).click();
+  await expect(dialog).toContainText('Saldo stemmer ikke overens mellom transaksjonene i denne måneden');
+  await dialog.getByRole('button', { name: 'Lukk' }).click();
+  await expect(dialog).toBeHidden();
+
+  await january.getByRole('button', { name: 'Last ned', exact: true }).click();
+  await expect(dialog).toContainText('En eller flere linjer har uventet saldo.');
 });

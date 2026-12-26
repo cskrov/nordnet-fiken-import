@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { describe, expect, it, setSystemTime } from 'bun:test';
 import { endOfMonth } from 'date-fns';
 import type { CsvFile } from '@/lib/csv';
 import { parseMoney } from '@/lib/money';
@@ -372,6 +372,38 @@ describe('fixNordnetLines month-end saldo lines', () => {
         '1',
         'generert-saldo-2025-02',
       ]);
+    });
+
+    it('should mark the month when transactions are missing between lines in the same month', () => {
+      expect(
+        unexpectedIds([
+          makeLineOn('1', 2025, 1, 5, 100n),
+          makeLineOn('2', 2025, 1, 25, 70n, -10n),
+          makeLineOn('3', 2025, 2, 28, 60n, -10n),
+        ]),
+      ).toEqual(['generert-saldo-2025-01']);
+    });
+
+    it('should mark the last line of the month when no line is generated after a gap in the same month', () => {
+      expect(unexpectedIds([makeLineOn('1', 2025, 1, 5, 100n), makeLineOn('2', 2025, 1, 31, 70n, -10n)])).toEqual([
+        '2',
+      ]);
+    });
+
+    it('should mark the last line of the current month, which is not closed yet', () => {
+      setSystemTime(new Date(2025, 0, 20));
+
+      try {
+        expect(unexpectedIds([makeLineOn('1', 2025, 1, 5, 100n), makeLineOn('2', 2025, 1, 15, 70n, -10n)])).toEqual([
+          '2',
+        ]);
+      } finally {
+        setSystemTime();
+      }
+    });
+
+    it('should not mark lines in the same month when the saldo adds up', () => {
+      expect(unexpectedIds([makeLineOn('1', 2025, 1, 5, 100n), makeLineOn('2', 2025, 1, 25, 90n, -10n)])).toEqual([]);
     });
 
     it('should not mark lines when the saldo adds up', () => {

@@ -159,7 +159,10 @@ export const FikenFile: VoidComponent<FikenSectionProps> = (props) => {
               icon={<WarningIcon />}
               buttonText="Uventet saldo"
             >
-              <span>Utgående saldo for denne måneden stemmer ikke overens med inngående saldo for neste måned.</span>
+              <span>
+                Saldo stemmer ikke overens mellom transaksjonene i denne måneden, eller med inngående saldo for neste
+                måned.
+              </span>
               <span>Har du glemt å laste opp en fil fra Nordnet?</span>
             </ModalButton>
           </Show>
