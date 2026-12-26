@@ -21,5 +21,7 @@ Hosted at [https://import.sourcecontrol.no](https://import.sourcecontrol.no).
 
 - `bun run lint --fix` - lint and fix code.
 - `bun run typecheck` - typecheck code.
-- `bun test` - run tests.
+- `bun test` - run unit tests.
+- `bunx playwright install --only-shell chromium` - install the browser for the E2E tests.
+- `bun run e2e` - run E2E tests.
 - `bun run build` - build for production.

@@ -4,6 +4,8 @@
 
 - Install dependencies: `bun i`
 - Run unit tests: `bun test`
+- Install browser for E2E tests: `bunx playwright install --only-shell chromium`
+- Run E2E tests: `bun run e2e`
 - Check types: `bun typecheck`
 - Lint code: `bun lint`
 - Lint and fix code: `bun lint --fix`

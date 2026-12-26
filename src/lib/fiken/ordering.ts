@@ -3,7 +3,8 @@ import type { FikenLine } from '@/lib/fiken/types';
 import { compareNordnetIds } from '@/lib/nordnet/csv-to-nordnet-lines';
 
 /**
- * Lines are sorted by Nordnet id, so among lines on the earliest date the first one comes first.
+ * Lines are grouped by month and sorted by Nordnet id within each month, so among lines on the earliest date the first
+ * booked one comes first.
  */
 export const minByDate = (lines: FikenLine[]): FikenLine | undefined =>
   lines.reduce<FikenLine | undefined>(
@@ -12,7 +13,8 @@ export const minByDate = (lines: FikenLine[]): FikenLine | undefined =>
   );
 
 /**
- * Lines are sorted by Nordnet id, so among lines on the latest date the last one holds the final saldo.
+ * Lines are grouped by month and sorted by Nordnet id within each month, so among lines on the latest date the last one
+ * holds the final saldo.
  */
 export const maxByDate = (lines: FikenLine[]): FikenLine | undefined =>
   lines.reduce<FikenLine | undefined>(
