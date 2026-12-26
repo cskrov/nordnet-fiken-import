@@ -208,6 +208,9 @@ const markUnexpectedSaldo = (lines: NordnetLine[]): NordnetLine[] =>
 /**
  * Finds the months where transactions may be missing, because the saldo does not add up with the next booked line.
  * A gap between lines in the same month affects that month. A gap between months affects every month up to the latest.
+ *
+ * A gap also affects earlier months with lines booked after it. Their closing saldo should leave out amounts from later
+ * months, but the missing amounts are unknown.
  */
 const getMonthsWithUnexpectedSaldo = (nordnetLines: NordnetLine[]): Set<number> => {
   const months = new Set<number>();
@@ -222,12 +225,10 @@ const getMonthsWithUnexpectedSaldo = (nordnetLines: NordnetLine[]): Set<number> 
     const lineMonth = toMonthIndex(line);
     const nextLineMonth = toMonthIndex(nextLine);
 
-    if (lineMonth === nextLineMonth) {
-      months.add(lineMonth);
-      continue;
-    }
+    const firstMonth = Math.min(lineMonth, ...nordnetLines.slice(index + 1).map(toMonthIndex));
+    const lastMonth = lineMonth === nextLineMonth ? lineMonth : Math.max(lineMonth, nextLineMonth) - 1;
 
-    for (let month = Math.min(lineMonth, nextLineMonth); month < Math.max(lineMonth, nextLineMonth); month++) {
+    for (let month = firstMonth; month <= lastMonth; month++) {
       months.add(month);
     }
   }

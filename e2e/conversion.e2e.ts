@@ -447,7 +447,7 @@ test('warns about unexpected saldo when a transaction is missing within a month'
   await expect(account.getByRole('button', { name: 'Uventet saldo' })).toHaveCount(1);
 
   await january.getByRole('button', { name: 'Uventet saldo' }).click();
-  await expect(dialog).toContainText('Saldo stemmer ikke overens mellom transaksjonene i denne måneden');
+  await expect(dialog).toContainText('Saldo stemmer ikke overens mellom transaksjonene i denne eller senere måneder.');
   await dialog.getByRole('button', { name: 'Lukk' }).click();
   await expect(dialog).toBeHidden();
 

@@ -402,6 +402,42 @@ describe('fixNordnetLines month-end saldo lines', () => {
       }
     });
 
+    it('should mark earlier months with lines booked after a gap within a later month', () => {
+      // 200 is missing between the two fees in January, and would be included in the closing saldo of December.
+      const lines = [
+        makeLineOn('1', 2024, 11, 10, 1000n, 1000n),
+        makeLineOn('2', 2025, 1, 2, 980n, -20n),
+        makeLineOn('3', 2025, 1, 6, 1170n, -10n),
+        makeLineOn('4', 2024, 12, 30, 1220n, 50n),
+        makeLineOn('5', 2025, 2, 10, 1210n, -10n),
+      ];
+
+      expect(unexpectedIds(lines)).toEqual(['generert-saldo-2024-12', 'generert-saldo-2025-01']);
+    });
+
+    it('should mark earlier months with lines booked after a gap between later months', () => {
+      const lines = [
+        makeLineOn('1', 2025, 1, 10, 1000n, 1000n),
+        makeLineOn('2', 2025, 2, 10, 980n, -20n),
+        makeLineOn('3', 2025, 3, 10, 1170n, -10n),
+        makeLineOn('4', 2025, 1, 30, 1220n, 50n),
+      ];
+
+      expect(unexpectedIds(lines)).toEqual(['generert-saldo-2025-01', 'generert-saldo-2025-02']);
+    });
+
+    it('should not mark earlier months when all their lines are booked before the gap', () => {
+      const lines = [
+        makeLineOn('1', 2024, 12, 10, 1000n, 1000n),
+        makeLineOn('2', 2025, 1, 2, 980n, -20n),
+        makeLineOn('3', 2024, 12, 30, 1030n, 50n),
+        makeLineOn('4', 2025, 1, 10, 1020n, -10n),
+        makeLineOn('5', 2025, 1, 20, 1210n, -10n),
+      ];
+
+      expect(unexpectedIds(lines)).toEqual(['generert-saldo-2025-01']);
+    });
+
     it('should not mark lines in the same month when the saldo adds up', () => {
       expect(unexpectedIds([makeLineOn('1', 2025, 1, 5, 100n), makeLineOn('2', 2025, 1, 25, 90n, -10n)])).toEqual([]);
     });
