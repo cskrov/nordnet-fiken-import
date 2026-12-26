@@ -1,5 +1,6 @@
 import type { FikenFileData } from '@/lib/fiken/fiken-files';
 import type { FikenLine } from '@/lib/fiken/types';
+import { compareNordnetIds } from '@/lib/nordnet/csv-to-nordnet-lines';
 
 /**
  * Lines are sorted by Nordnet id, so among lines on the earliest date the first one comes first.
@@ -18,6 +19,18 @@ export const maxByDate = (lines: FikenLine[]): FikenLine | undefined =>
     (max, line) => (max === undefined || line.bokførtDato.getTime() >= max.bokførtDato.getTime() ? line : max),
     undefined,
   );
+
+/**
+ * Finds the saldo before all the lines. Nordnet's saldo follows the order transactions were booked, so it is the saldo
+ * before the first booked line, which is not always the line with the earliest date.
+ */
+export const getOpeningSaldo = (lines: FikenLine[]): bigint | undefined =>
+  lines
+    .filter(({ generated }) => !generated)
+    .reduce<FikenLine | undefined>(
+      (first, line) => (first === undefined || compareNordnetIds(line.referanse, first.referanse) < 0 ? line : first),
+      undefined,
+    )?.inngående;
 
 interface OrderedFikenFiles {
   readonly previous: FikenFileData[];

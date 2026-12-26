@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { createSignal } from 'solid-js';
 import { fikenLinesToFikenFiles } from '@/lib/fiken/fiken-files';
-import { maxByDate, minByDate, orderFikenFiles } from '@/lib/fiken/ordering';
+import { getOpeningSaldo, maxByDate, minByDate, orderFikenFiles } from '@/lib/fiken/ordering';
 import type { FikenLine } from '@/lib/fiken/types';
 import { NordnetType } from '@/lib/nordnet/types';
 
@@ -80,6 +80,32 @@ describe('minByDate', () => {
     ];
 
     expect(minByDate(lines)?.referanse).toBe('1');
+  });
+});
+
+describe('getOpeningSaldo', () => {
+  it('should use the first booked line, even when a later one has an earlier date', () => {
+    const lines = [
+      makeFikenLine(new Date(2024, 11, 30), { referanse: '10', inngående: 980n }),
+      makeFikenLine(new Date(2024, 11, 31), { referanse: 'generert-saldo-2024-12', inngående: 1050n, generated: true }),
+      makeFikenLine(new Date(2025, 0, 2), { referanse: '9', inngående: 1000n }),
+      makeFikenLine(new Date(2025, 0, 15), { referanse: '11', inngående: 1030n }),
+    ];
+
+    expect(getOpeningSaldo(lines)).toBe(1000n);
+  });
+
+  it('should ignore generated lines', () => {
+    const lines = [
+      makeFikenLine(new Date(2024, 11, 31), { referanse: '1', inngående: 50n, generated: true }),
+      makeFikenLine(new Date(2025, 0, 2), { referanse: '2', inngående: 100n }),
+    ];
+
+    expect(getOpeningSaldo(lines)).toBe(100n);
+  });
+
+  it('should return undefined for no lines', () => {
+    expect(getOpeningSaldo([])).toBeUndefined();
   });
 });
 

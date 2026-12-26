@@ -5,7 +5,7 @@ import { Button, ButtonVariant } from '@/components/Button';
 import { FikenDownloadButtons } from '@/components/Fiken/FikenDownloadButtons';
 import { FikenFile } from '@/components/Fiken/FikenFile';
 import { fikenLinesToFikenFiles, nordnetLinesToFikenLines } from '@/lib/fiken/fiken-files';
-import { maxByDate, minByDate, orderFikenFiles } from '@/lib/fiken/ordering';
+import { getOpeningSaldo, maxByDate, minByDate, orderFikenFiles } from '@/lib/fiken/ordering';
 import type { FikenLine } from '@/lib/fiken/types';
 import { fixNordnetLines } from '@/lib/nordnet/csv-to-nordnet-lines';
 import type { NordnetLine } from '@/lib/nordnet/types';
@@ -89,7 +89,8 @@ const WithFirstLine: VoidComponent<FikenSectionWithFirstLineProps> = (props) => 
 
     umami.track('Generate previous month', { month, year });
 
-    const { nordnetKonto, inngående } = props.firstLine();
+    const { nordnetKonto } = props.firstLine();
+    const saldo = getOpeningSaldo(props.convertedFikenLines()) ?? props.firstLine().inngående;
 
     const [konto, setKonto] = createSignal<string>(nordnetKonto);
 
@@ -106,8 +107,8 @@ const WithFirstLine: VoidComponent<FikenSectionWithFirstLineProps> = (props) => 
       generated: true,
       inn: 0n,
       ut: 0n,
-      inngående,
-      saldo: inngående,
+      inngående: saldo,
+      saldo,
       month,
       year,
       source: { fileName: null, rowNumber: -1 },

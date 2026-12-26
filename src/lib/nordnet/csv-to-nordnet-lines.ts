@@ -124,7 +124,10 @@ const deduplicateNordnetLines = (nordnetLines: NordnetLine[]): NordnetLine[] => 
 };
 
 const sortNordnetLines = (nordnetLines: NordnetLine[]): NordnetLine[] =>
-  nordnetLines.toSorted((a, b) => a.id.length - b.id.length || a.id.localeCompare(b.id));
+  nordnetLines.toSorted((a, b) => compareNordnetIds(a.id, b.id));
+
+/** Orders Nordnet ids by the order the transactions were booked. */
+export const compareNordnetIds = (a: string, b: string): number => a.length - b.length || a.localeCompare(b);
 
 /**
  * Groups the lines by month, and makes sure that each month ends with its closing saldo on the last day.

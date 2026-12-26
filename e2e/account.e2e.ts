@@ -4,12 +4,16 @@ import {
   getAccount,
   getFikenFile,
   getFikenFileNames,
+  getTableRows,
   test,
   uploadEditedFile,
   uploadFiles,
 } from './setup';
 
 const AF = '18273645';
+const LATE = '74859607';
+
+const LATE_DEPOSIT_LINE = /^6000000001.*\r\n/m;
 
 test('generates saldo for the months before and after the export', async ({ page }) => {
   await page.goto('/');
@@ -60,6 +64,53 @@ test('generates saldo for the months before and after the export', async ({ page
     getFikenFile(account, fileName('2025-07')).getByRole('button', { name: 'Slett', exact: true }),
   ).toBeVisible();
   await expect(deleteButton).toHaveCount(2);
+});
+
+test.describe('when the earliest transaction is booked after a later one', () => {
+  // The fee is booked first, with 1 000 kr on the account before it. The dividend is traded earlier but booked after
+  // the fee, so the saldo before the dividend is missing the 20 kr of the fee.
+  const withoutDeposit = (text: string) => text.replace(LATE_DEPOSIT_LINE, '');
+
+  const lateFileName = (yearMonth: string) => `nordnet-aksje-_og_fondskonto-${LATE}-${yearMonth}.fiken.csv`;
+
+  const saldoRow = (date: string, yearMonth: string) =>
+    // biome-ignore format: Table rows are easier to read on one line.
+    ['1', date, LATE, LATE, 'Saldo', '', '1 000,00 kr', '0,00 kr', '0,00 kr', '1 000,00 kr', `generert-saldo-${yearMonth}`, 'Generert'];
+
+  test('generates the previous months with the saldo before the first booked transaction', async ({ page }) => {
+    await page.goto('/');
+    await uploadEditedFile(page, Fixture.SENT_BOKFØRT, withoutDeposit);
+
+    const account = getAccount(page, LATE);
+    expect(await getFikenFileNames(account)).toEqual(['2024-12', '2025-01'].map(lateFileName));
+
+    await account.getByRole('button', { name: 'Generer saldo for november 2024' }).click();
+    await account.getByRole('button', { name: 'Generer saldo for oktober 2024' }).click();
+
+    const november = getFikenFile(account, lateFileName('2024-11'));
+    const october = getFikenFile(account, lateFileName('2024-10'));
+    await expect(october).toBeVisible();
+
+    expect(await getTableRows(november)).toEqual([saldoRow('30. nov. 2024', '2024-11')]);
+    expect(await getTableRows(october)).toEqual([saldoRow('31. okt. 2024', '2024-10')]);
+  });
+
+  test('generates the previous month when both transactions are in the same month', async ({ page }) => {
+    await page.goto('/');
+    await uploadEditedFile(page, Fixture.SENT_BOKFØRT, (text) =>
+      withoutDeposit(text).replace('\t2024-12-30\t', '\t2025-01-01\t'),
+    );
+
+    const account = getAccount(page, LATE);
+    expect(await getFikenFileNames(account)).toEqual(['2025-01'].map(lateFileName));
+
+    await account.getByRole('button', { name: 'Generer saldo for desember 2024' }).click();
+
+    const december = getFikenFile(account, lateFileName('2024-12'));
+    await expect(december).toBeVisible();
+
+    expect(await getTableRows(december)).toEqual([saldoRow('31. des. 2024', '2024-12')]);
+  });
 });
 
 test('renames the account, and uses the name in file names', async ({ page }) => {
