@@ -32,7 +32,7 @@ export const FikenFile: VoidComponent<FikenSectionProps> = (props) => {
 
   const onCloseError = () => setShowErrorModal(false);
 
-  const hasUnexpectedSaldo = () => isGenerated() && props.fikenFile.rows.some((row) => row.unexpectedSaldo);
+  const hasUnexpectedSaldo = () => props.fikenFile.rows.some((row) => row.unexpectedSaldo);
   const isGenerated = () => props.fikenFile.rows.every((row) => row.generated);
   const unknownTypes = () => [...new Set(props.fikenFile.rows.filter((row) => row.unknownType).map((row) => row.type))];
   const isCurrentMonth = () => {

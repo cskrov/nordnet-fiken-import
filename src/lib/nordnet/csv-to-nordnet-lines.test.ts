@@ -347,4 +347,35 @@ describe('fixNordnetLines month-end saldo lines', () => {
       ]);
     });
   });
+
+  describe('with missing transactions', () => {
+    const unexpectedIds = (lines: NordnetLine[]): string[] =>
+      fixNordnetLines(lines)
+        .filter((l) => l.unexpectedSaldo)
+        .map((l) => l.id);
+
+    it('should mark every generated month between the lines', () => {
+      expect(unexpectedIds([makeLineOn('1', 2025, 1, 10, 100n), makeLineOn('2', 2025, 3, 31, 70n, -10n)])).toEqual([
+        'generert-saldo-2025-01',
+        'generert-saldo-2025-02',
+      ]);
+    });
+
+    it('should mark a line on the last day of the month when no line is generated', () => {
+      expect(unexpectedIds([makeLineOn('1', 2025, 1, 31, 100n), makeLineOn('2', 2025, 2, 28, 70n, -10n)])).toEqual([
+        '1',
+      ]);
+    });
+
+    it('should mark both the last line of the month and the generated months after it', () => {
+      expect(unexpectedIds([makeLineOn('1', 2025, 1, 31, 100n), makeLineOn('2', 2025, 3, 31, 70n, -10n)])).toEqual([
+        '1',
+        'generert-saldo-2025-02',
+      ]);
+    });
+
+    it('should not mark lines when the saldo adds up', () => {
+      expect(unexpectedIds([makeLineOn('1', 2025, 1, 31, 100n), makeLineOn('2', 2025, 2, 28, 90n, -10n)])).toEqual([]);
+    });
+  });
 });

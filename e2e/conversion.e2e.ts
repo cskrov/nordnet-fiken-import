@@ -17,6 +17,7 @@ const SPK = '29384756';
 const OTHER = '47586930';
 const NEW_YEAR = '56473829';
 const LATE = '74859607';
+const GAP = '83940516';
 
 const afFileName = (month: string) => `nordnet-aksje-_og_fondskonto-${AF}-2025-${month}.fiken.csv`;
 
@@ -404,4 +405,27 @@ test('closes each month once when a transaction is booked in a later month', asy
       ['2025-01-31', LATE, LATE, 'Saldo', '', '530,00', '0,00', '0,00', '530,00', 'generert-saldo-2025-01'],
     ),
   );
+});
+
+test('warns about unexpected saldo after a transaction on the last day of a month', async ({ page }) => {
+  expectConsoleError('En eller flere linjer har uventet saldo.');
+  await page.goto('/');
+  await uploadFiles(page, Fixture.HULL_ETTER_MÅNEDSSLUTT);
+
+  const account = getAccount(page, GAP);
+  const january = getFikenFile(account, `nordnet-sparekonto-${GAP}-2025-01.fiken.csv`);
+  const dialog = page.getByRole('dialog');
+
+  await january.getByRole('button', { name: 'Uventet saldo' }).click();
+  await expect(dialog).toContainText('Har du glemt å laste opp en fil fra Nordnet?');
+  await dialog.getByRole('button', { name: 'Lukk' }).click();
+  await expect(dialog).toBeHidden();
+
+  await january.getByRole('button', { name: 'Last ned', exact: true }).click();
+  await expect(dialog).toContainText('En eller flere linjer har uventet saldo.');
+  await dialog.getByRole('button', { name: 'Lukk' }).click();
+
+  const february = getFikenFile(account, `nordnet-sparekonto-${GAP}-2025-02.fiken.csv`);
+  await expect(february).toBeVisible();
+  await expect(february.getByRole('button', { name: 'Uventet saldo' })).toBeHidden();
 });

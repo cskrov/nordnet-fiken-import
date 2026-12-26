@@ -28,6 +28,8 @@ export enum Fixture {
   TOM = 'tom.csv',
   /** Account 74859607. A dividend from 30 December 2024 is booked after a fee on 2 January 2025. */
   SENT_BOKFØRT = 'sent-bokfort.csv',
+  /** Account 83940516. Transactions are missing between the last day of January and February 2025. */
+  HULL_ETTER_MÅNEDSSLUTT = 'hull-etter-manedsslutt.csv',
 }
 
 const fixturePath = (fixture: Fixture): string => join(FIXTURES_DIR, fixture);

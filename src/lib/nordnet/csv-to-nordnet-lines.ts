@@ -173,7 +173,7 @@ const closeMonth = (
   const lastLine = lines.at(-1);
 
   if (lastLine !== undefined && isLastDayOfMonth(lastLine.handelsDato) && lastLine.saldo === saldo) {
-    return lines;
+    return [...lines.slice(0, -1), { ...lastLine, unexpectedSaldo }];
   }
 
   const month = endOfThisMonth.getMonth() + 1;
